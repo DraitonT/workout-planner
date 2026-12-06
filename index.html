@@ -446,6 +446,18 @@ ul.tip li::before { content: ""; position: absolute; left: 2px; top: 0.62em; wid
 .bm3d-btns { display: flex; gap: 6px; justify-content: center; margin-top: 4px; }
 .bm3d-btns .pill { min-width: 0; width: auto; height: 32px; padding: 0 12px; font-size: 0.85rem; }
 .burst3d { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+/* v19 review fixes */
+.pill, .day { border: 1.5px solid var(--line-strong); }
+.pill[aria-pressed="true"], .day[aria-pressed="true"] { border-color: var(--accent); }
+.bm3d-btns .pill { height: 44px; min-width: 44px; }
+.eyebrow { text-transform: none; letter-spacing: 0; font-size: 0.9rem; }
+.lasttime { display: block; font-size: 0.85rem; color: var(--muted); }
+.tankbtn { font-size: 0.9rem; }
+.set-hint { color: var(--danger); font-weight: 600; margin: 6px 0 0; }
+canvas:focus-visible, summary:focus-visible, .view:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
+.panel-head, .tl li { min-width: 0; overflow-wrap: anywhere; }
+.panel-head { flex-wrap: wrap; }
 </style>
 </head>
 <body>
@@ -1364,10 +1376,10 @@ function normalize(d) {
     sessions: Array.isArray(d.sessions) ? d.sessions.map(cleanSession).filter(Boolean) : [],
   };
 }
-let S = blank();
+let S = blank(), corrupt = false;
 try {
   const raw = localStorage.getItem(KEY);
-  if (raw) S = normalize(JSON.parse(raw));
+  if (raw) { try { S = normalize(JSON.parse(raw)); } catch (e) { corrupt = true; try { localStorage.setItem("wp:corrupt-backup", raw); } catch (e2) {} S = blank(); } }
   else {
     // Carry over check-marks and weights from the earlier version of this page.
     const old = JSON.parse(localStorage.getItem(OLD_KEY) || "null");
@@ -1385,7 +1397,8 @@ let syncMode = "local"; // "local" | "account"
 let dbDoc = null, syncReady = false, writing = false, writeAgain = false, saveTimer = null, syncLost = false;
 let canStore = true;
 try { localStorage.setItem("wp:probe", "1"); localStorage.removeItem("wp:probe"); } catch (e) { canStore = false; }
-function saveLocal() { try { localStorage.setItem(KEY, JSON.stringify(S)); } catch (e) {} }
+let saveFailed = false;
+function saveLocal() { try { localStorage.setItem(KEY, JSON.stringify(S)); if (saveFailed) { saveFailed = false; renderSaveWarn(); } } catch (e) { if (!saveFailed) { saveFailed = true; renderSaveWarn(); } } }
 function touch() { S.updatedAt = Date.now(); saveLocal(); clearTimeout(saveTimer); saveTimer = setTimeout(pushRemote, 900); }
 const stamp = (x) => +(x && (x.u || x.at || x.date)) || 0;
 // Combine two copies of the saved data without losing either side's entries.
@@ -1472,7 +1485,11 @@ async function initSync(attempt = 0) {
 function renderSaveWarn() {
   const box = document.getElementById("savewarn");
   if (!box) return;
-  if (STANDALONE || syncMode === "account" || syncState === "account" || syncState === "pending") { box.hidden = true; box.textContent = ""; return; }
+  if (STANDALONE) {
+    const msg = corrupt ? "Your saved data couldn't be read, so this page started fresh. A copy of the old data was kept. Tap Settings and backup if you need help." : (!canStore || saveFailed) ? "This browser isn't letting the page save, so your sets will be lost when you close it. Try opening it in Safari or Chrome, and use Back up often." : "";
+    box.textContent = msg; box.hidden = !msg; return;
+  }
+  if (syncMode === "account" || syncState === "account" || syncState === "pending") { box.hidden = true; box.textContent = ""; return; }
   const why = syncState === "denied" || syncLost
     ? "This link only lets you view, so what you enter is kept in this browser only, and phones can clear it. Ask the person who sent you this link to invite you as an Editor, then reload."
     : "You're not signed in to Claude here, so what you enter is kept in this browser only, and phones can clear it. Sign in to Claude and reload to save it to your account.";
@@ -1571,11 +1588,11 @@ function lastTime(d, e, i) {
   for (let pc = cycle - 1; pc >= 1; pc--) { const s = S.sets[pKey(pc, d, e, i)]; if (s && (s.w || s.r)) return s; }
   return null;
 }
-let hintKey = null;
+let hintKey = null, hintMsg = "", showTank = false;
 /* ===== Help tips: small (i) buttons that open a short note in place ===== */
 const TIPS = {
   week: ["Go in order: A → F, then a rest day.", "7 weeks total. Rest any day you need; it keeps your place.", "Warm up 5 minutes. Stop if anything hurts sharply."],
-  howto: ["Lift within the rep range, like 9–11 times.", "Stop with the \"left in the tank\" reps to spare.", "Type weight and reps, then tap the circle.", "Boxes empty? The circle logs the suggestion.", "\"left\" (optional): reps you had to spare.", "\"Each side\" moves: count one side."],
+  howto: ["Lift within the rep range, like 9–11 times.", "Stop with the \"left in the tank\" reps to spare.", "Type weight and reps, then tap the circle.", "First time on a move, type your reps. After that, empty boxes log the faint suggestion.", "\"left\" (optional): reps you had to spare.", "\"Each side\" moves: count one side."],
   coach: ["Built from your logs: weight, reps, and reps left.", "Goes up as you get stronger.", "Repeats after a tough day. Lighter day if you stall.", "First time on an exercise? Start light."],
 };
 let openTip = null;
@@ -1586,16 +1603,16 @@ function ring(done, total) {
   const r = 16, c = 2 * Math.PI * r, f = total ? done / total : 0;
   return `<svg class="ring" viewBox="0 0 40 40" aria-hidden="true"><circle class="ring-bg" cx="20" cy="20" r="${r}"/>${f > 0 ? `<circle class="ring-fg" cx="20" cy="20" r="${r}" stroke-dasharray="${(f * c).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 20 20)"/>` : ""}${f >= 1 ? '<path class="ring-ok" d="M13 20.5l4.5 4.5L27 15.5"/>' : ""}</svg>`;
 }
-function setRow({ key, done, label, effort, effortClass, w, r, t, phW, phR, aria, rm, bw, side, copied, sug, rir }) {
+function setRow({ last, key, done, label, effort, effortClass, w, r, t, phW, phR, aria, rm, bw, side, copied, sug, rir }) {
   return `<div class="set${done ? " done" : ""}" data-row="${key}">
-    <div class="set-info"><span class="reps">${label}</span>${effort ? `<span class="effort ${effortClass || ""}">${effort}</span>` : ""}${sug && !done ? `<span class="sug">${esc(sug)}</span>` : ""}${rm ? `<button class="rm" type="button" data-rmset="${rm}">Remove this set</button>` : ""}</div>
+    <div class="set-info"><span class="reps">${label}</span>${effort ? `<span class="effort ${effortClass || ""}">${effort}</span>` : ""}${sug && !done ? `<span class="sug">${esc(sug)}</span>` : ""}${last && !done ? `<span class="lasttime">Last time: ${esc(last)}</span>` : ""}${rm ? `<button class="rm" type="button" data-rmset="${rm}">Remove this set</button>` : ""}</div>
     <div class="set-inputs">
       ${bw ? "" : `<label class="field"><input id="w-${key}" data-key="${key}" data-f="w" inputmode="decimal" placeholder="${esc(phW || "—")}" value="${esc(w || "")}" aria-label="Weight in ${UNIT === "kg" ? "kilograms" : "pounds"} for ${esc(aria)}">${UNIT}</label>`}
       <label class="field"><input id="r-${key}" data-key="${key}" data-f="r" inputmode="numeric" placeholder="${esc(phR || "—")}" value="${esc(r || "")}" aria-label="Reps done for ${esc(aria)}${side ? ", one side" : ""}">${side ? "reps per side" : "reps"}</label>
-      <label class="field tank"><input id="t-${key}" data-key="${key}" data-f="t" inputmode="numeric" placeholder="${esc(rir ?? "")}" value="${esc(t || "")}" aria-label="Reps left in the tank for ${esc(aria)}, optional">left</label>
+      ${showTank || t ? `<label class="field tank"><input id="t-${key}" data-key="${key}" data-f="t" inputmode="numeric" placeholder="${esc(rir ?? "")}" value="${esc(t || "")}" aria-label="Reps left in the tank for ${esc(aria)}, optional">left</label>` : ""}
     </div>
     <button class="check" type="button" role="checkbox" data-toggle="${key}" aria-checked="${done}" aria-label="${esc(aria)} done">${CHECK_SVG}</button>
-    ${hintKey === key ? `<p class="set-hint" role="alert">Type your reps, then tap the circle to mark the set done.</p>` : done && copied ? `<p class="set-note">Logged the faint numbers. Tap a number to change it.</p>` : ""}
+    ${hintKey === key ? `<p class="set-hint" role="alert">${esc(hintMsg || "Type how many reps you did first, then tap the circle.")}</p>` : done && copied ? `<p class="set-note">Logged the faint numbers. Tap a number to change it.</p>` : ""}
   </div>`;
 }
 function renderPanel() {
@@ -1628,13 +1645,13 @@ function renderPanel() {
       const extra = i >= base;
       const prevW = i > 0 ? (S.sets[pKey(cycle, day, e, i - 1)]?.w || "") : "";
       const sg = suggest(ex.name, s.reps, s.rir, ex.bodyweight);
-      sets += setRow({ key, done: !!v.done, w: v.w, r: v.r, t: v.t, rir: extra ? "" : s.rir, sug: sugText(sg, s.rir), phW: sg?.w ? fmt(sg.w) : lt?.w || prevW, phR: sg?.r || lt?.r, copied: v.copied,
+      sets += setRow({ key, done: !!v.done, w: v.w, r: v.r, t: v.t, rir: extra ? "" : s.rir, sug: sugText(sg, s.rir), last: lt && (lt.r || lt.w) ? `${lt.w ? lt.w + " " + UNIT + " × " : ""}${lt.r || "?"} reps${lt.t ? ", " + lt.t + " left" : ""}` : "", phW: sg?.w ? fmt(sg.w) : lt?.w || prevW, phR: sg?.r || lt?.r, copied: v.copied,
         label: `${extra ? "Extra set" : "Set " + (i + 1)} · ${esc(s.reps)} reps${ex.perSide ? " each side" : ""}`,
         effort: extra ? "" : effortText(s.rir), effortClass: "e" + s.rir, aria: `${ex.name} set ${i + 1}`, bw: ex.bodyweight, side: ex.perSide,
         rm: extra && i === n - 1 ? "p:" + xKey(cycle, day, e) : "" });
     }
     const anyDone = Array.from({ length: n }, (_, i) => S.sets[pKey(cycle, day, e, i)]).some((v) => v?.done);
-    sets += `<div class="ex-actions"><button class="addset" type="button" data-addset="p:${xKey(cycle, day, e)}">+ Add a set</button>${anyDone ? "" : `<button class="ghost skipbtn" type="button" data-skip="${xKey(cycle, day, e)}" aria-label="Skip ${esc(canon(ex.name))} today">Skip today</button>`}</div>`;
+    sets += `<div class="ex-actions"><button class="addset" type="button" data-addset="p:${xKey(cycle, day, e)}">+ Add a set</button><button class="ghost tankbtn" type="button" data-tank="1" aria-pressed="${showTank}">${showTank ? "Hide" : "Track"} reps left</button>${anyDone ? "" : `<button class="ghost skipbtn" type="button" data-skip="${xKey(cycle, day, e)}" aria-label="Skip ${esc(canon(ex.name))} today">Skip today</button>`}</div>`;
     return head + `<div class="sets">${sets}</div></li>`;
   }).join("");
   const where = w.where ? " · " + esc(w.where) : "";
@@ -1642,8 +1659,8 @@ function renderPanel() {
       <span class="progress${doneNow ? " complete" : ""}">${ring(st.done, st.total)}<span>${doneNow ? "Done" : `${st.done} / ${st.total} sets`}</span></span></div>
     ${doneNow ? `<p class="cheer">Workout done! Great job.</p>` : ""}
     ${tipBox("howto")}
-    ${targets(dayEx(cycle, day).map(({ e, ex }) => ({ muscles: ex.muscles, sets: setCount(cycle, day, e) })))}
     <ol class="ex">${items}</ol>
+    ${targets(dayEx(cycle, day).map(({ e, ex }) => ({ muscles: ex.muscles, sets: setCount(cycle, day, e) })))}
     ${libraryBlock(w)}
     <div class="panel-foot">${prev}${next}</div>`;
 }
@@ -2054,11 +2071,12 @@ function toggle(key) {
     let copied = false;
     if (!v.w && num(ph("w")) && document.getElementById("w-" + key)) { v.w = ph("w"); copied = true; }
     if (!v.r && num(ph("r"))) { v.r = ph("r"); copied = true; }
-    if (!num(v.r)) { v.done = false; hintKey = key; renderAll(); document.getElementById("r-" + key)?.focus(); return; }
+    const bad = (+v.w > 1000 || +v.r > 100 || +v.t > 10) ? "That number looks too big. Check the weight, reps and left, then tap the circle again." : "";
+    if (bad || !num(v.r)) { v.done = false; hintKey = key; hintMsg = bad; renderAll(); document.getElementById("r-" + key)?.focus(); return; }
     if (copied) v.copied = true; else delete v.copied;
     v.at = Date.now(); lastCheck = { key, t: Date.now() };
   } else delete v.copied;
-  hintKey = null;
+  hintKey = null; hintMsg = "";
   touch(); renderAll();
   document.querySelector(`[data-toggle="${key}"]`)?.focus({ preventScroll: true });
   announce(key);
@@ -2083,7 +2101,7 @@ function celebrate({ big, small }) {
   document.body.appendChild(el);
   // 3D burst when the library is already loaded; otherwise (or if it can't start) the flat confetti.
   if (want3d && !Scene3D.burst(el)) el.querySelector(".confetti").innerHTML = flat();
-  const t = setTimeout(() => el.remove(), 5000);
+  const t = setTimeout(() => el.remove(), 12000);
   el.querySelector("[data-cele-close]").addEventListener("click", () => { clearTimeout(t); el.remove(); });
 }
 function announce(key) {
@@ -2104,6 +2122,7 @@ document.addEventListener("click", async (ev) => {
   if (!t) return;
   const d = t.dataset;
   if (d.tab) { if (editing) readEditor(); tab = d.tab; renderAll(); return; }
+  if (d.tank) { showTank = !showTank; renderAll(); return; }
   if (d.toggle) { toggle(d.toggle); return; }
   if (d.goto) { [cycle, day] = d.goto.split("-").map(Number); renderAll(); window.scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); return; }
   if (d.cycle) { cycle = +d.cycle; renderAll(); return; }
@@ -2162,7 +2181,7 @@ document.addEventListener("click", async (ev) => {
     const on = !Array.from({ length: base }, (_, i) => S.sets[pKey(c, dd, e, i)]).some((v) => v?.skip);
     for (let i = 0; i < base; i++) { const k = pKey(c, dd, e, i), v = S.sets[k] || {}; if (v.done) continue; if (on) v.skip = true; else delete v.skip; v.u = t0; S.sets[k] = v; }
     touch(); renderAll();
-    if (on) document.querySelector(`[data-skip="${d.skip}"]`)?.focus({ preventScroll: true });
+    if (on) { const u = document.querySelector(`[data-skip="${d.skip}"]`); u?.focus({ preventScroll: true }); u?.scrollIntoView({ block: "center" }); }
     else document.querySelector(`[data-toggle="${pKey(c, dd, e, 0)}"]`)?.focus({ preventScroll: true });
     return;
   }
@@ -2277,12 +2296,12 @@ $("restore-file").addEventListener("change", async (ev) => {
 /* ===== Start ===== */
 const workoutCount = PROGRAM.days.filter((w) => !w.rest).length;
 $("title").textContent = PROGRAM.name;
-$("meta").textContent = `Dumbbell program · ${PROGRAM.cycles} weeks`;
+$("meta").textContent = `Dumbbell program, ${PROGRAM.cycles} weeks`;
 $("sub").textContent = `${workoutCount} short workouts and a rest day each week. Log each set and watch your numbers climb.`;
 const firstNext = nextUp();
 if (firstNext) { cycle = firstNext.c; day = firstNext.d; } else { cycle = PROGRAM.cycles; day = 0; }
 // First visit: open the workout tip once so she knows what to do.
-if (!Object.values(S.sets).some((v) => v.done) && !S.sessions.length) openTip = "howto";
+
 if (S.active) tab = "mine";
 renderAll();
 initSync();
@@ -2294,6 +2313,7 @@ const fileSaver = { save: async ({ filename, data }) => {
   const url = URL.createObjectURL(file); const a = document.createElement("a"); a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000);
 } };
 (async () => { try { downloads = window.claude?.use ? await window.claude.use("downloads") : fileSaver; } catch (e) { downloads = null; } renderFoot(); })();
+renderSaveWarn();
 </script>
 </body>
 </html>

@@ -438,6 +438,14 @@ ul.tip li::before { content: ""; position: absolute; left: 2px; top: 0.62em; wid
 
 .nudge { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; justify-content: space-between; padding: 10px 12px; margin-bottom: 10px; border-radius: 12px; background: var(--accent-soft); color: var(--fg); font-size: 0.95rem; }
 .nudge span { flex: 1 1 14em; }
+
+/* 3D body map and finish burst */
+.bm3d-wrap { width: 128px; }
+.bm3d { display: block; width: 128px; height: 184px; touch-action: pan-y; cursor: grab; border-radius: 12px; outline-offset: 2px; }
+.bm3d:active { cursor: grabbing; }
+.bm3d-btns { display: flex; gap: 6px; justify-content: center; margin-top: 4px; }
+.bm3d-btns .pill { min-width: 0; width: auto; height: 32px; padding: 0 12px; font-size: 0.85rem; }
+.burst3d { position: absolute; inset: 0; width: 100%; height: 100%; }
 </style>
 </head>
 <body>
@@ -883,7 +891,236 @@ const BodyMap = (() => {
   function render(counts) {
     return `<div class="bm-pair">${view(FRONT, counts, "Front of body")}${view(BACK, counts, "Back of body")}</div>`;
   }
-  return { render, known: new Set([...Object.keys(FRONT), ...Object.keys(BACK)]) };
+  return { render, FRONT, BACK, known: new Set([...Object.keys(FRONT), ...Object.keys(BACK)]) };
+})();
+
+/* ===== Optional 3D: a body you can spin, and a burst when a workout is done =====
+   three.js is only loaded when a 3D piece is about to show, and everything here
+   quietly falls back to the flat muscle map and the CSS confetti if the phone
+   can't do WebGL, is saving data, or the library fails to load. */
+const Scene3D = (() => {
+  const CDN = "https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js";
+  const hosted = () => !(window.claude && window.claude.use); // own web address: library ships next to the page
+  const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const css = (n, d) => getComputedStyle(document.documentElement).getPropertyValue(n).trim() || d;
+  let T = null, loading = null, failed = false;
+
+  function canGL() {
+    try { const c = document.createElement("canvas"); return !!(c.getContext("webgl2") || c.getContext("webgl")); } catch (e) { return false; }
+  }
+  function load() {
+    if (T) return Promise.resolve(T);
+    if (failed) return Promise.resolve(null);
+    if (loading) return loading;
+    if (!canGL() || (navigator.connection && navigator.connection.saveData)) { failed = true; return Promise.resolve(null); }
+    loading = new Promise((res) => {
+      const s = document.createElement("script");
+      s.async = true; s.src = hosted() ? "three.min.js" : CDN;
+      const t = setTimeout(() => done(null), 15000);
+      const done = (v) => { clearTimeout(t); if (!v) { failed = true; s.remove(); } T = v; res(v); };
+      s.onload = () => done(window.THREE || null);
+      s.onerror = () => done(null);
+      document.head.appendChild(s);
+    });
+    return loading;
+  }
+
+  /* ---------- Body ---------- */
+  // Same 2D coordinates as the flat map (100 wide, 200 tall), scaled into the scene.
+  const K = 0.1, X = (cx) => (cx - 50) * K, Y = (cy) => (100 - cy) * K;
+  const LIMBS = [[22.5, 54, 5.5, 15], [18.5, 81, 4.6, 13], [17, 97, 3.6, 4], [41.5, 130, 8.5, 25], [41, 172, 5.6, 17], [41, 191, 5, 3]];
+  const LIMBS_ALL = [...LIMBS, ...LIMBS.map(([x, ...r]) => [100 - x, ...r])];
+  // Half-width of the torso at each height: [half-width, y]
+  const PROFILE = [[0, 29.6], [7, 30.1], [14, 31.4], [23, 34], [27.5, 40], [27, 46], [24, 53], [21, 60], [18, 68], [16, 76], [16, 92], [14.5, 101], [13, 108]];
+  function halfWidth(cy) {
+    if (cy <= PROFILE[0][1]) return PROFILE[0][0];
+    for (let i = 1; i < PROFILE.length; i++) if (cy <= PROFILE[i][1]) { const [w0, y0] = PROFILE[i - 1], [w1, y1] = PROFILE[i]; return w0 + (w1 - w0) * ((cy - y0) / (y1 - y0)); }
+    return PROFILE[PROFILE.length - 1][0];
+  }
+  // How far the body's surface sits in front of (or behind) the centre line at a spot.
+  function surfaceZ(cx, cy) {
+    for (const [lx, ly, lrx, lry] of LIMBS_ALL) { const a = (cx - lx) / lrx, b = (cy - ly) / lry; if (a * a + b * b <= 1.4) return lrx * Math.sqrt(Math.max(0.15, 1 - a * a)); }
+    const h = halfWidth(cy), q = (cx - 50) / h;
+    return h * 0.55 * Math.sqrt(Math.max(0.15, 1 - q * q));
+  }
+  const asEllipse = (s) => (s.cx != null ? s : { cx: s.x + s.w / 2, cy: s.y + s.h / 2, rx: s.w / 2, ry: s.h / 2 });
+
+  // Older three.js (the copy on the Claude page) needs colors and lights adjusted by hand; newer does it itself.
+  const old = () => !T.SRGBColorSpace;
+  const col = (c) => { const k = new T.Color(c); if (old()) k.convertSRGBToLinear(); return k; };
+  const prep = (r) => { if (old()) r.outputEncoding = T.sRGBEncoding; else if ("outputColorSpace" in r) r.outputColorSpace = T.SRGBColorSpace; };
+  const lum = (v) => (old() ? v * 0.75 : v);
+
+  let ready = false, wrap = null, canvas = null, renderer = null, scene = null, camera = null, root = null, baseMat = null;
+  let btnFront = null, btnBack = null;
+  const muscles = new Map(); // name -> { mat, meshes }
+  let rot = 0, vel = 0, drag = false, target = null, intro = null, introDone = false, raf = 0, last = 0, onScreen = true, lost = false, lastX = 0, lastT = 0;
+
+  function init() {
+    try {
+      const sph = new T.SphereGeometry(1, 22, 16);
+      baseMat = new T.MeshLambertMaterial({ color: 0xdddddd });
+      const ell = (cx, cy, rx, ry, rz, zc, mat) => { const m = new T.Mesh(sph, mat); m.position.set(X(cx), Y(cy), (zc || 0) * K); m.scale.set(rx * K, ry * K, rz * K); return m; };
+      scene = new T.Scene(); root = new T.Group(); scene.add(root);
+      root.add(ell(50, 15, 9, 9.6, 8.6, 0, baseMat), ell(50, 28, 4.4, 5.5, 4, 0, baseMat));
+      const pts = [new T.Vector2(0, Y(108)), ...PROFILE.map(([w, y]) => new T.Vector2(w * K, Y(y))).reverse()]; // bottom to top so the faces point outward
+      const torso = new T.Mesh(new T.LatheGeometry(pts, 30), baseMat); torso.scale.z = 0.55; root.add(torso);
+      for (const [lx, ly, lrx, lry] of LIMBS_ALL) root.add(ell(lx, ly, lrx, lry, lrx, 0, baseMat));
+      root.add(ell(26, 41, 5.6, 5.6, 5.6, 0, baseMat), ell(74, 41, 5.6, 5.6, 5.6, 0, baseMat)); // shoulder caps close the gap between torso and arms
+      // Muscle patches: same spots as the flat map, raised slightly off the surface, front (+z) and back (-z).
+      const make = (map, sign) => {
+        for (const [name, shapes] of Object.entries(map)) {
+          let entry = muscles.get(name);
+          if (!entry) { entry = { mat: new T.MeshLambertMaterial({ color: 0x888888, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 }), meshes: [] }; muscles.set(name, entry); }
+          for (const sh of shapes) {
+            const e = asEllipse(sh);
+            for (const cx of Math.abs(e.cx - 50) < 0.5 ? [e.cx] : [e.cx, 100 - e.cx]) {
+              const m = ell(cx, e.cy, e.rx * 1.03, e.ry * 1.03, 2.4, sign * surfaceZ(cx, e.cy) * 0.92, entry.mat);
+              m.visible = false; root.add(m); entry.meshes.push(m);
+            }
+          }
+        }
+      };
+      make(BodyMap.FRONT, 1); make(BodyMap.BACK, -1);
+      scene.add(new T.HemisphereLight(0xffffff, 0x8a84a8, lum(0.95)));
+      const sun = new T.DirectionalLight(0xffffff, lum(0.75)); sun.position.set(6, 12, 22); scene.add(sun);
+      camera = new T.PerspectiveCamera(28, 128 / 184, 1, 200); camera.position.set(0, 0, 43); camera.lookAt(0, 0, 0);
+
+      canvas = document.createElement("canvas"); canvas.className = "bm3d"; canvas.setAttribute("role", "img");
+      renderer = new T.WebGLRenderer({ canvas, antialias: true, alpha: true, powerPreference: "low-power" });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+      renderer.setClearColor(0x000000, 0);
+      prep(renderer);
+      canvas.addEventListener("webglcontextlost", (e) => { e.preventDefault(); lost = true; });
+      canvas.addEventListener("webglcontextrestored", () => { lost = false; kick(); });
+
+      wrap = document.createElement("div"); wrap.className = "bm3d-wrap";
+      const btns = document.createElement("div"); btns.className = "bm3d-btns";
+      btnFront = document.createElement("button"); btnBack = document.createElement("button");
+      for (const [b, label, face] of [[btnFront, "Front", 0], [btnBack, "Back", 1]]) {
+        b.type = "button"; b.className = "pill"; b.textContent = label; b.setAttribute("aria-label", `Show the ${label.toLowerCase()} of the body`);
+        b.addEventListener("click", () => faceTo(face)); btns.appendChild(b);
+      }
+      wrap.append(canvas, btns);
+
+      canvas.addEventListener("pointerdown", (e) => { drag = true; vel = 0; intro = null; target = null; lastX = e.clientX; lastT = performance.now(); try { canvas.setPointerCapture(e.pointerId); } catch (x) {} kick(); });
+      canvas.addEventListener("pointermove", (e) => {
+        if (!drag) return;
+        const now = performance.now(), dx = e.clientX - lastX, dt = Math.max(8, now - lastT) / 1000;
+        rot += dx * 0.011; vel = 0.7 * vel + 0.3 * ((dx * 0.011) / dt); lastX = e.clientX; lastT = now;
+      });
+      const up = () => { if (!drag) return; drag = false; if (Math.abs(vel) > 6) vel = Math.sign(vel) * 6; kick(); };
+      canvas.addEventListener("pointerup", up); canvas.addEventListener("pointercancel", up);
+      canvas.addEventListener("keydown", (e) => { if (e.key === "ArrowLeft") { rot -= 0.4; kick(); } else if (e.key === "ArrowRight") { rot += 0.4; kick(); } });
+      canvas.tabIndex = 0;
+
+      if ("IntersectionObserver" in window) new IntersectionObserver((es) => { onScreen = es[es.length - 1].isIntersecting; if (onScreen) kick(); }).observe(wrap);
+      document.addEventListener("visibilitychange", () => { if (!document.hidden) kick(); });
+      ready = true; return true;
+    } catch (e) { failed = true; ready = false; return false; }
+  }
+
+  const TAU = Math.PI * 2;
+  function faceTo(face) {
+    intro = null; vel = 0;
+    target = face ? Math.round((rot - Math.PI) / TAU) * TAU + Math.PI : Math.round(rot / TAU) * TAU;
+    if (calm()) { rot = target; target = null; }
+    kick();
+  }
+  function frame(t) {
+    raf = 0;
+    if (!ready || !wrap.isConnected || lost) return;
+    const dt = Math.min(0.05, (t - last) / 1000 || 0.016); last = t;
+    let busy = false;
+    if (intro) { intro.t += dt; const k = Math.min(1, intro.t / intro.d); rot = intro.from * Math.pow(1 - k, 3); busy = k < 1; if (!busy) { intro = null; rot = 0; } }
+    else if (target !== null) { const d = target - rot; rot += d * Math.min(1, dt * 9); busy = Math.abs(d) > 0.003; if (!busy) { rot = target; target = null; } }
+    else if (!drag && Math.abs(vel) > 0.05) { rot += vel * dt; vel *= Math.pow(0.05, dt); busy = true; }
+    paint();
+    if ((busy || drag) && onScreen && !document.hidden) raf = requestAnimationFrame(frame);
+  }
+  function paint() {
+    const w = wrap.clientWidth || 128, h = canvas.clientHeight || 184;
+    const sz = renderer.getSize(new T.Vector2());
+    if (Math.round(sz.x) !== w || Math.round(sz.y) !== h) { renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+    root.rotation.y = rot; renderer.render(scene, camera);
+    const front = Math.cos(rot) >= 0;
+    btnFront.setAttribute("aria-pressed", String(front)); btnBack.setAttribute("aria-pressed", String(!front));
+  }
+  function kick() { if (ready && !raf && wrap.isConnected && !lost) { last = performance.now(); raf = requestAnimationFrame(frame); } }
+
+  function recolor(counts) {
+    const base = col(css("--line", "#e4dff0")).lerp(col(css("--line-strong", "#8f88a3")), 0.22), acc = col(css("--accent", "#6d3fd1"));
+    baseMat.color.copy(base);
+    const max = Math.max(0, ...counts.values());
+    for (const [name, e] of muscles) {
+      const n = counts.get(name) || 0, hi = n * 2 >= max;
+      for (const m of e.meshes) m.visible = n > 0;
+      if (n > 0) { e.mat.color.copy(base).lerp(acc, hi ? 1 : 0.5); e.mat.emissive.copy(acc).multiplyScalar(hi ? 0.2 : 0.07); }
+    }
+  }
+  // Put the 3D body in place of the flat map (called after every render).
+  function mountAll() {
+    const host = document.querySelector("[data-bm3d]");
+    if (!host) return;
+    let counts; try { counts = new Map(JSON.parse(host.dataset.bm3d)); } catch (e) { return; }
+    if (!T) { if (!failed) load().then((t) => { if (t) mountAll(); }); return; }
+    if (!ready && !init()) return;
+    if (lost) return;
+    recolor(counts);
+    const names = [...counts.entries()].sort((a, b) => b[1] - a[1]).slice(0, 6).map(([m]) => (typeof plain === "function" ? plain(m) : m));
+    canvas.setAttribute("aria-label", `3D body. Muscles worked: ${names.join(", ")}. Drag to turn it.`);
+    host.replaceChildren(wrap);
+    if (!introDone) { introDone = true; if (!calm()) { intro = { from: -Math.PI * 1.6, t: 0, d: 1.7 }; rot = intro.from; } }
+    paint(); kick();
+  }
+
+  /* ---------- Finish burst ---------- */
+  function burst(into) {
+    if (!T || failed || calm()) return false;
+    let r = null, cv = null;
+    try {
+      cv = document.createElement("canvas"); cv.className = "burst3d"; cv.setAttribute("aria-hidden", "true");
+      into.insertBefore(cv, into.firstChild);
+      r = new T.WebGLRenderer({ canvas: cv, alpha: true, antialias: true, powerPreference: "low-power" });
+      r.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2)); r.setClearColor(0x000000, 0); prep(r);
+      const w = innerWidth, h = innerHeight; r.setSize(w, h, false);
+      const sc = new T.Scene(), cam = new T.PerspectiveCamera(50, w / h, 1, 100); cam.position.set(0, 0, 20);
+      sc.add(new T.AmbientLight(0xffffff, lum(0.8))); const sun = new T.DirectionalLight(0xffffff, lum(0.8)); sun.position.set(4, 8, 12); sc.add(sun);
+      const palette = [css("--accent", "#6d3fd1"), css("--done", "#187a4f"), "#f2b134", "#ef6f8e", "#4fb3e8"].map(col);
+      const geoms = [new T.BoxGeometry(0.42, 0.25, 0.04), new T.CylinderGeometry(0.34, 0.34, 0.1, 20)], mat = new T.MeshLambertMaterial({ color: 0xffffff });
+      const sets = [[geoms[0], 110], [geoms[1], 10]].map(([g, n]) => {
+        const im = new T.InstancedMesh(g, mat, n); sc.add(im);
+        const ps = Array.from({ length: n }, (_, i) => {
+          im.setColorAt(i, i % 7 === 0 && g === geoms[1] ? palette[2] : palette[i % palette.length]);
+          return { p: [(Math.random() - 0.5) * 3, -7.2, -2 - Math.random() * 3], v: [(Math.random() - 0.5) * 14, 12 + Math.random() * 8, (Math.random() - 0.5) * 3], r: [Math.random() * 6, Math.random() * 6, Math.random() * 6], s: [(Math.random() - 0.5) * 12, (Math.random() - 0.5) * 12, (Math.random() - 0.5) * 12], life: 1.9 + Math.random() * 1.1 };
+        });
+        if (im.instanceColor) im.instanceColor.needsUpdate = true;
+        return { im, ps };
+      });
+      const o = new T.Object3D(); let t0 = performance.now(), prev = t0;
+      const end = () => { cancelAnimationFrame(id); geoms.forEach((g) => g.dispose()); mat.dispose(); sets.forEach((s) => s.im.dispose && s.im.dispose()); r.dispose(); try { r.forceContextLoss(); } catch (e) {} cv.remove(); };
+      let id = 0;
+      const tick = (now) => {
+        const dt = Math.min(0.04, (now - prev) / 1000); prev = now; const age = (now - t0) / 1000;
+        let alive = 0;
+        for (const { im, ps } of sets) {
+          ps.forEach((q, i) => {
+            q.v[1] -= 16 * dt; const drag = 1 - 0.9 * dt; q.v[0] *= drag; q.v[2] *= drag;
+            for (let k = 0; k < 3; k++) { q.p[k] += q.v[k] * dt; q.r[k] += q.s[k] * dt; }
+            const s = Math.max(0, Math.min(1, (q.life - age) / 0.4)); if (s > 0) alive++;
+            o.position.set(q.p[0], q.p[1], q.p[2]); o.rotation.set(q.r[0], q.r[1], q.r[2]); o.scale.setScalar(s); o.updateMatrix(); im.setMatrixAt(i, o.matrix);
+          });
+          im.instanceMatrix.needsUpdate = true;
+        }
+        r.render(sc, cam);
+        if (alive && age < 3.4 && cv.isConnected) id = requestAnimationFrame(tick); else end();
+      };
+      id = requestAnimationFrame(tick);
+      return true;
+    } catch (e) { try { r && r.dispose(); cv && cv.remove(); } catch (x) {} return false; }
+  }
+
+  return { mountAll, burst, ready: () => !!T && !failed, warm: () => { if (!calm()) load(); } };
 })();
 
 /* ===== Coach: suggested weight and reps =====
@@ -1417,7 +1654,7 @@ function targets(list) {
   for (const { muscles, sets } of list) (muscles || []).forEach((m, i) => counts.set(m, (counts.get(m) || 0) + (i ? sets / 2 : sets)));
   if (!counts.size) return "";
   const rows = [...counts.entries()].sort((a, b) => b[1] - a[1]);
-  return `<div class="targets"><div class="bm-wrap">${BodyMap.render(counts)}</div>
+  return `<div class="targets"><div class="bm-wrap" data-bm3d="${esc(JSON.stringify([...counts]))}">${BodyMap.render(counts)}</div>
     <div class="tl"><h3>Muscles worked</h3><ul>${rows.slice(0, 6).map(([m, n]) => `<li class="${n * 2 >= rows[0][1] ? "hi" : "lo"}"><span>${esc(plain(m))}</span><b>${fmt(n)} set${n === 1 ? "" : "s"}</b></li>`).join("")}</ul>${rows.length > 6 ? `<p class="muted">+ ${rows.slice(6).map(([m]) => esc(plain(m))).join(", ")}</p>` : ""}</div></div>`;
 }
 /* ===== Library: add an exercise to a workout ===== */
@@ -1796,6 +2033,7 @@ function renderAllInner() {
   if (tab === "progress") renderProgress();
   if (tab === "mine") renderMine();
   renderFoot();
+  Scene3D.mountAll();
 }
 
 function entryFor(key) {
@@ -1834,13 +2072,17 @@ function celebrate({ big, small }) {
   document.querySelector(".celebrate")?.remove();
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const colors = ["var(--accent)", "var(--done)", "#f2b134", "#ef6f8e", "#4fb3e8"];
-  const bits = calm ? "" : Array.from({ length: 36 }, (_, i) => `<i style="left:${(i * 97) % 100}%;background:${colors[i % 5]};animation-delay:${(i % 9) * 0.06}s;animation-duration:${1.6 + (i % 5) * 0.25}s;--x:${((i * 37) % 60) - 30}px;--r:${(i * 53) % 360}deg"></i>`).join("");
+  const flat = () => Array.from({ length: 36 }, (_, i) => `<i style="left:${(i * 97) % 100}%;background:${colors[i % 5]};animation-delay:${(i % 9) * 0.06}s;animation-duration:${1.6 + (i % 5) * 0.25}s;--x:${((i * 37) % 60) - 30}px;--r:${(i * 53) % 360}deg"></i>`).join("");
+  const want3d = !calm && Scene3D.ready();
+  if (!calm && !want3d) Scene3D.warm();
   const el = document.createElement("div");
   el.className = "celebrate";
-  el.innerHTML = `<div class="confetti" aria-hidden="true">${bits}</div>
+  el.innerHTML = `<div class="confetti" aria-hidden="true">${calm || want3d ? "" : flat()}</div>
     <div class="cele-card" role="status"><svg viewBox="0 0 48 48" aria-hidden="true"><path class="tro" d="M14 8h20v8a10 10 0 0 1-20 0zM14 11H8a6 6 0 0 0 7 9M34 11h6a6 6 0 0 1-7 9M24 26v8M17 40h14l-2-6H19z"/></svg>
     <div><strong>${esc(big)}</strong><span>${esc(small)}</span></div><button class="ghost" type="button" data-cele-close aria-label="Close">✕</button></div>`;
   document.body.appendChild(el);
+  // 3D burst when the library is already loaded; otherwise (or if it can't start) the flat confetti.
+  if (want3d && !Scene3D.burst(el)) el.querySelector(".confetti").innerHTML = flat();
   const t = setTimeout(() => el.remove(), 5000);
   el.querySelector("[data-cele-close]").addEventListener("click", () => { clearTimeout(t); el.remove(); });
 }

@@ -435,6 +435,9 @@ ul.tip li::before { content: ""; position: absolute; left: 2px; top: 0.62em; wid
 .savewarn { margin: 0 0 14px; padding: 10px 12px; border-radius: 12px; background: #fff4d6; color: #5c4300; border: 1px solid #e8c766; font-size: 0.95rem; line-height: 1.4; }
 @media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) .savewarn { background: #3a2f10; color: #f5dc94; border-color: #7a6421; } }
 :root[data-theme="dark"] .savewarn { background: #3a2f10; color: #f5dc94; border-color: #7a6421; }
+
+.nudge { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; justify-content: space-between; padding: 10px 12px; margin-bottom: 10px; border-radius: 12px; background: var(--accent-soft); color: var(--fg); font-size: 0.95rem; }
+.nudge span { flex: 1 1 14em; }
 </style>
 </head>
 <body>
@@ -1732,7 +1735,7 @@ function newEx() { return { name: "", sets: 3, reps: "8–12" }; }
 /* ===== Footer: where it's saved, backup ===== */
 let downloads = null, restoreMsg = "", pendingRestore = null, confirmReset = false, canUndo = false, savedMsg = "";
 let confirmShownAt = 0, lastCheck = { key: null, t: 0 };
-const UNDO_KEY = KEY + ":undo";
+const UNDO_KEY = KEY + ":undo", BK_KEY = KEY + ":backup";
 try { canUndo = !!localStorage.getItem(UNDO_KEY); } catch (e) {}
 function renderFoot() {
   $("sync").textContent = restoreMsg || (!canStore && syncMode !== "account" ? "This browser isn't letting the page save. Your sets will be lost when you close it. Try opening the link in Safari." : syncLost ? "Saving to your Claude account stopped working, so progress is now saved on this device only." : syncMode === "account"
@@ -1748,10 +1751,16 @@ function renderFoot() {
     if (downloads) a += `<button class="ghost" type="button" data-act="backup">Back up</button>`;
     a += `<button class="ghost" type="button" data-act="restore">Restore</button><button class="ghost" type="button" data-act="reset">Reset all data…</button>`;
   }
+  // A nudge once a week when there's something worth keeping and no recent backup.
+  let nudge = "";
+  try {
+    const last = +localStorage.getItem(BK_KEY) || 0, has = Object.values(S.sets).some((v) => v && v.done) || S.sessions.length > 0;
+    if (STANDALONE && downloads && has && Date.now() - last > 7 * 864e5 && !pendingRestore && !confirmReset) nudge = `<div class="nudge"><span>${last ? "It's been a week since your last backup." : "You haven't backed up yet."} One tap keeps a copy safe.</span><button class="btn main" type="button" data-act="backup">Back up now</button></div>`;
+  } catch (e) {}
   const box = $("foot-actions"), was = box.querySelector("details")?.open;
   const open = was || pendingRestore || confirmReset || canUndo || restoreMsg;
   const units = `<div class="units" role="group" aria-label="Weight units"><span>Weights in</span>${["lb", "kg"].map((u) => `<button class="pill" type="button" data-unit="${u}" aria-pressed="${UNIT === u}">${u}</button>`).join("")}</div>`;
-  box.innerHTML = `<details class="foot-more"${open ? " open" : ""}><summary>Settings and backup</summary>${units}<div class="row-actions">${a}</div></details>`;
+  box.innerHTML = nudge + `<details class="foot-more"${open ? " open" : ""}><summary>Settings and backup</summary>${units}<div class="row-actions">${a}</div></details>`;
 }
 
 /* ===== Render + events ===== */
@@ -1946,7 +1955,7 @@ document.addEventListener("click", async (ev) => {
       S.active = null; S.resetActive = Date.now(); touch(); break;
     }
     case "backup":
-      try { const dt = new Date(), p2 = (n) => String(n).padStart(2, "0"); await downloads.save({ filename: `workout-progress-${dt.getFullYear()}-${p2(dt.getMonth() + 1)}-${p2(dt.getDate())}.json`, data: JSON.stringify(S, null, 1) }); restoreMsg = "Backup saved."; }
+      try { const dt = new Date(), p2 = (n) => String(n).padStart(2, "0"); await downloads.save({ filename: `workout-progress-${dt.getFullYear()}-${p2(dt.getMonth() + 1)}-${p2(dt.getDate())}.json`, data: JSON.stringify(S, null, 1) }); restoreMsg = "Backup saved."; try { localStorage.setItem(BK_KEY, String(Date.now())); } catch (e) {} }
       catch (e) { restoreMsg = "The backup wasn't saved. Try again when you're ready."; }
       break;
     case "restore": $("restore-file").click(); return;
@@ -2036,7 +2045,12 @@ if (S.active) tab = "mine";
 renderAll();
 initSync();
 // Outside Claude, a backup is an ordinary file download.
-const fileSaver = { save: async ({ filename, data }) => { const url = URL.createObjectURL(new Blob([data], { type: "application/json" })); const a = document.createElement("a"); a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000); } };
+const fileSaver = { save: async ({ filename, data }) => {
+  const file = new File([data], filename, { type: "application/json" });
+  // On phones the share sheet offers "Save to Files" (iCloud Drive), which survives the browser clearing its data.
+  if (navigator.canShare && navigator.canShare({ files: [file] }) && matchMedia("(pointer: coarse)").matches) { await navigator.share({ files: [file], title: "Workout backup" }); return; }
+  const url = URL.createObjectURL(file); const a = document.createElement("a"); a.href = url; a.download = filename; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000);
+} };
 (async () => { try { downloads = window.claude?.use ? await window.claude.use("downloads") : fileSaver; } catch (e) { downloads = null; } renderFoot(); })();
 </script>
 </body>

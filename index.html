@@ -461,12 +461,30 @@ canvas:focus-visible, summary:focus-visible, .view:focus-visible { outline: 2px 
 .bm3d-wrap { width: 150px; }
 .bm3d { width: 150px; height: 230px; }
 .credit { font-size: 0.8rem; color: var(--muted); margin: 12px 0 0; }
+
+/* v20: body map leads the workout; side panel on wide screens */
+.targets { background: color-mix(in srgb, var(--accent-soft) 45%, var(--surface)); gap: 18px; padding: 16px; }
+.bm3d-hint { margin: 2px 0 0; text-align: center; font-size: 0.85rem; color: var(--muted); }
+.tl h3 { font-family: var(--font-display); font-size: 1.05rem; }
+@media (min-width: 900px) {
+  .wrap { max-width: 1040px; }
+  #view-progress, #view-mine { max-width: 600px; }
+  .panel { overflow: clip; }
+  .panel:has(> .targets) { display: grid; grid-template-columns: minmax(0, 1fr) 320px; }
+  .panel:has(> .targets) > * { grid-column: 1; }
+  .panel:has(> .targets) > .targets {
+    grid-column: 2; grid-row: 1 / span 12; align-self: start; position: sticky; top: 16px;
+    grid-template-columns: minmax(0, 1fr); align-items: start; align-content: start; justify-items: center; border: 0; margin: 16px 16px 16px 0; border-radius: 14px; padding: 20px 16px;
+  }
+  .panel:has(> .targets) > .targets .tl { width: 100%; }
+  .bm3d-wrap { width: 240px; }
+  .bm3d { width: 240px; height: 372px; }
+}
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
-    <span class="eyebrow" id="meta"></span>
     <h1 id="title"></h1>
     <p class="sub" id="sub"></p>
   </header>
@@ -1014,7 +1032,8 @@ const Scene3D = (() => {
         b.type = "button"; b.className = "pill"; b.textContent = label; b.setAttribute("aria-label", `Show the ${label.toLowerCase()} of the body`);
         b.addEventListener("click", () => faceTo(face)); btns.appendChild(b);
       }
-      wrap.append(canvas, btns);
+      const hint = document.createElement("p"); hint.className = "bm3d-hint"; hint.textContent = "Drag to turn";
+      wrap.append(canvas, btns, hint);
 
       canvas.addEventListener("pointerdown", (e) => { drag = true; vel = 0; intro = null; target = null; lastX = e.clientX; lastT = performance.now(); try { canvas.setPointerCapture(e.pointerId); } catch (x) {} kick(); });
       canvas.addEventListener("pointermove", (e) => {
@@ -1593,7 +1612,7 @@ function lastTime(d, e, i) {
 let hintKey = null, hintMsg = "", showTank = false;
 /* ===== Help tips: small (i) buttons that open a short note in place ===== */
 const TIPS = {
-  week: ["Go in order: A → F, then a rest day.", "7 weeks total. Rest any day you need; it keeps your place.", "Warm up 5 minutes. Stop if anything hurts sharply."],
+  week: ["Go in order, A to F, then a rest day.", "7 weeks total. Rest any day you need; it keeps your place.", "Warm up 5 minutes. Stop if anything hurts sharply."],
   howto: ["Lift within the rep range, like 9–11 times.", "Stop with the \"left in the tank\" reps to spare.", "Type weight and reps, then tap the circle.", "First time on a move, type your reps. After that, empty boxes log the faint suggestion.", "\"left\" (optional): reps you had to spare.", "\"Each side\" moves: count one side."],
   coach: ["Built from your logs: weight, reps, and reps left.", "Goes up as you get stronger.", "Repeats after a tough day. Lighter day if you stall.", "First time on an exercise? Start light."],
 };
@@ -1621,10 +1640,10 @@ function renderPanel() {
   const w = PROGRAM.days[day];
   const st = dayStatus(cycle, day);
   const doneNow = st.total && st.done === st.total;
-  const prev = `<button class="ghost" type="button" data-step="-1" ${day === 0 && cycle === 1 ? "disabled" : ""}>← Previous day</button>`;
-  const next = `<button class="${doneNow ? "primary" : "ghost"}" type="button" data-step="1" ${day === PROGRAM.days.length - 1 && cycle === PROGRAM.cycles ? "disabled" : ""}>${doneNow ? "Nice work! Next day →" : "Next day →"}</button>`;
+  const prev = `<button class="ghost" type="button" data-step="-1" ${day === 0 && cycle === 1 ? "disabled" : ""}>Previous day</button>`;
+  const next = `<button class="${doneNow ? "primary" : "ghost"}" type="button" data-step="1" ${day === PROGRAM.days.length - 1 && cycle === PROGRAM.cycles ? "disabled" : ""}>${doneNow ? "Nice work! Next day" : "Next day"}</button>`;
   if (w.rest) {
-    $("panel").innerHTML = `<div class="panel-head"><div><h2>Rest day</h2><div class="where">Week ${cycle} · Day ${day + 1}</div></div></div>
+    $("panel").innerHTML = `<div class="panel-head"><div><h2>Rest day</h2><div class="where">Week ${cycle}, day ${day + 1}</div></div></div>
       <div class="rest-body"><strong>No lifting today.</strong><p>A walk or some light stretching is a nice extra. Recovery is when the strength actually builds.</p></div>
       <div class="panel-foot">${prev}${next}</div>`;
     return;
@@ -1634,8 +1653,8 @@ function renderPanel() {
     const n = setCount(cycle, day, e), base = ex.sets.length;
     const sg0 = suggest(ex.name, ex.sets[0].reps, ex.sets[0].rir, ex.bodyweight);
     const allDone = Array.from({ length: n }, (_, i) => S.sets[pKey(cycle, day, e, i)]).every((v) => v?.done);
-    const head = `<li><div class="ex-top"><span class="ex-pic">${Poses.svg(canon(ex.name))}<span class="ex-num">${pos + 1}</span></span><span class="ex-main"><span class="ex-name">${esc(ex.name)}</span><span class="muscles">${(ex.muscles || []).map((m) => esc(plain(m))).join(" · ")}</span>${ex.added ? `<span class="added-tag">Added by you · <button class="linkbtn" type="button" data-unadd="${day}-${e}" aria-label="Remove ${esc(ex.name)} from ${esc(w.name)}">Remove</button></span>` : ""}</span>
-      <a class="how" href="https://www.youtube.com/results?search_query=${q}" target="_blank" rel="noopener" aria-label="How to do ${esc(canon(ex.name))}, opens YouTube">Watch how ↗</a></div>${coachNote(sg0, allDone, `c${e}`)}`;
+    const head = `<li><div class="ex-top"><span class="ex-pic">${Poses.svg(canon(ex.name))}<span class="ex-num">${pos + 1}</span></span><span class="ex-main"><span class="ex-name">${esc(ex.name)}</span><span class="muscles">${(ex.muscles || []).map((m) => esc(plain(m))).join(", ")}</span>${ex.added ? `<span class="added-tag">Added by you, <button class="linkbtn" type="button" data-unadd="${day}-${e}" aria-label="Remove ${esc(ex.name)} from ${esc(w.name)}">Remove</button></span>` : ""}</span>
+      <a class="how" href="https://www.youtube.com/results?search_query=${q}" target="_blank" rel="noopener" aria-label="How to do ${esc(canon(ex.name))}, opens YouTube">Watch how</a></div>${coachNote(sg0, allDone, `c${e}`)}`;
     const skipped = Array.from({ length: base }, (_, i) => S.sets[pKey(cycle, day, e, i)]).some((v) => v?.skip);
     if (skipped) return head + `<div class="sets"><p class="skipped"><span>Skipped today</span><button class="ghost" type="button" data-skip="${xKey(cycle, day, e)}" aria-label="Undo skip for ${esc(canon(ex.name))}">Undo</button></p></div></li>`;
     let sets = "";
@@ -1648,7 +1667,7 @@ function renderPanel() {
       const prevW = i > 0 ? (S.sets[pKey(cycle, day, e, i - 1)]?.w || "") : "";
       const sg = suggest(ex.name, s.reps, s.rir, ex.bodyweight);
       sets += setRow({ key, done: !!v.done, w: v.w, r: v.r, t: v.t, rir: extra ? "" : s.rir, sug: sugText(sg, s.rir), last: lt && (lt.r || lt.w) ? `${lt.w ? lt.w + " " + UNIT + " × " : ""}${lt.r || "?"} reps${lt.t ? ", " + lt.t + " left" : ""}` : "", phW: sg?.w ? fmt(sg.w) : lt?.w || prevW, phR: sg?.r || lt?.r, copied: v.copied,
-        label: `${extra ? "Extra set" : "Set " + (i + 1)} · ${esc(s.reps)} reps${ex.perSide ? " each side" : ""}`,
+        label: `${extra ? "Extra set" : "Set " + (i + 1)}, ${esc(s.reps)} reps${ex.perSide ? " each side" : ""}`,
         effort: extra ? "" : effortText(s.rir), effortClass: "e" + s.rir, aria: `${ex.name} set ${i + 1}`, bw: ex.bodyweight, side: ex.perSide,
         rm: extra && i === n - 1 ? "p:" + xKey(cycle, day, e) : "" });
     }
@@ -1656,13 +1675,13 @@ function renderPanel() {
     sets += `<div class="ex-actions"><button class="addset" type="button" data-addset="p:${xKey(cycle, day, e)}">+ Add a set</button><button class="ghost tankbtn" type="button" data-tank="1" aria-pressed="${showTank}">${showTank ? "Hide" : "Track"} reps left</button>${anyDone ? "" : `<button class="ghost skipbtn" type="button" data-skip="${xKey(cycle, day, e)}" aria-label="Skip ${esc(canon(ex.name))} today">Skip today</button>`}</div>`;
     return head + `<div class="sets">${sets}</div></li>`;
   }).join("");
-  const where = w.where ? " · " + esc(w.where) : "";
-  $("panel").innerHTML = `<div class="panel-head"><div><h2 class="h-info">${esc(w.name)} ${infoBtn("howto", "How to do and log this workout")}</h2><div class="where">Week ${cycle} · Day ${day + 1}${where}</div></div>
+  const where = w.where ? ", " + esc(w.where) : "";
+  $("panel").innerHTML = `<div class="panel-head"><div><h2 class="h-info">${esc(w.name)} ${infoBtn("howto", "How to do and log this workout")}</h2><div class="where">Week ${cycle}, day ${day + 1}${where}</div></div>
       <span class="progress${doneNow ? " complete" : ""}">${ring(st.done, st.total)}<span>${doneNow ? "Done" : `${st.done} / ${st.total} sets`}</span></span></div>
     ${doneNow ? `<p class="cheer">Workout done! Great job.</p>` : ""}
     ${tipBox("howto")}
-    <ol class="ex">${items}</ol>
     ${targets(dayEx(cycle, day).map(({ e, ex }) => ({ muscles: ex.muscles, sets: setCount(cycle, day, e) })))}
+    <ol class="ex">${items}</ol>
     ${libraryBlock(w)}
     <div class="panel-foot">${prev}${next}</div>`;
 }
@@ -1686,15 +1705,15 @@ function libMatches() {
 function libList() {
   const list = libMatches();
   if (!list.length) return `<p class="muted">No matches. Try another word.</p>`;
-  return `<ul class="lib-list">${list.map((x) => `<li><button class="lib-item" type="button" data-libpick="${esc(x.name)}">${Poses.svg(x.name)}<span><b>${esc(x.name)}</b><small>${x.muscles.map((m) => esc(plain(m))).join(" · ")}${x.bw ? " · no weights" : ""}</small></span><span class="lib-plus" aria-hidden="true">+</span></button></li>`).join("")}</ul>`;
+  return `<ul class="lib-list">${list.map((x) => `<li><button class="lib-item" type="button" data-libpick="${esc(x.name)}">${Poses.svg(x.name)}<span><b>${esc(x.name)}</b><small>${x.muscles.map((m) => esc(plain(m))).join(", ")}${x.bw ? ", no weights" : ""}</small></span><span class="lib-plus" aria-hidden="true">+</span></button></li>`).join("")}</ul>`;
 }
 function libraryBlock(w) {
   if (libMsg && !libOpen) return `<div class="lib"><p class="saved" role="status">${esc(libMsg)}</p><button class="addset" type="button" data-lib="open">+ Add an exercise to ${esc(w.name)}</button></div>`;
   if (!libOpen) return `<div class="lib"><button class="addset" type="button" data-lib="open">+ Add an exercise to ${esc(w.name)}</button></div>`;
   if (libPick) {
     const x = LIBRARY.find((y) => y.name === libPick);
-    return `<div class="lib lib-open"><div class="lib-head"><h3>Add to ${esc(w.name)}</h3><button class="ghost" type="button" data-lib="back">← Back</button></div>
-      <div class="lib-pick">${Poses.svg(x.name)}<span><b>${esc(x.name)}</b><small>${x.muscles.map((m) => esc(plain(m))).join(" · ")}</small></span></div>
+    return `<div class="lib lib-open"><div class="lib-head"><h3>Add to ${esc(w.name)}</h3><button class="ghost" type="button" data-lib="back">Back</button></div>
+      <div class="lib-pick">${Poses.svg(x.name)}<span><b>${esc(x.name)}</b><small>${x.muscles.map((m) => esc(plain(m))).join(", ")}</small></span></div>
       <div class="lib-row"><span>Sets</span><div class="seg">${[1, 2, 3, 4].map((n) => `<button class="pill" type="button" data-libsets="${n}" aria-pressed="${libSets === n}">${n}</button>`).join("")}</div></div>
       <label class="lib-row"><span>Reps</span><input type="text" id="lib-reps" value="${esc(libReps)}" placeholder="10–12"></label>
       <div class="lib-row"><span>Effort</span><div class="seg">${[[3, "Easy"], [2, "Medium"], [1, "Hard"]].map(([n, l]) => `<button class="pill" type="button" data-librir="${n}" aria-pressed="${libRir === n}">${l}</button>`).join("")}</div></div>
@@ -1741,7 +1760,7 @@ function sugText(sg, rir) {
   if (sg.first) return sg.bw ? "" : `First time: pick a weight you could lift about ${sg.reachable} times at most.`;
   return `Suggested: ${sg.w ? `${fmt(sg.w)} ${UNIT} × ` : ""}${sg.r}${sg.open ? "+" : ""} reps, ${leftText(rir)}`;
 }
-const coachNote = (sg, allDone, id) => (sg && sg.why && !allDone ? `<div class="coach"><p><span aria-hidden="true">↗</span> ${esc(sg.why)}</p>${infoBtn(id, "How suggestions work")}</div>${tipBox(id, "coach")}` : "");
+const coachNote = (sg, allDone, id) => (sg && sg.why && !allDone ? `<div class="coach"><p>${esc(sg.why)}</p>${infoBtn(id, "How suggestions work")}</div>${tipBox(id, "coach")}` : "");
 function workoutsDone() {
   let n = S.sessions.length;
   for (let c = 1; c <= PROGRAM.cycles; c++) PROGRAM.days.forEach((w, d) => { const st = dayStatus(c, d); if (st.total && st.done === st.total) n++; });
@@ -1797,7 +1816,7 @@ function renderCalendar(byDate) {
   if (selDate && byDate.has(selDate)) {
     const [y, m, dd] = selDate.split("-").map(Number);
     detail = `<div class="day-detail"><b>${new Date(y, m - 1, dd).toLocaleDateString(undefined, { weekday: "long", month: "long", day: "numeric" })}</b>${
-      [...byDate.get(selDate).values()].map((w) => `<span>${esc(w.name)} · ${w.sets} set${w.sets === 1 ? "" : "s"}</span>`).join("")}</div>`;
+      [...byDate.get(selDate).values()].map((w) => `<span>${esc(w.name)}, ${w.sets} set${w.sets === 1 ? "" : "s"}</span>`).join("")}</div>`;
   }
   return `<div class="cal"><div class="cal-head">
       <button class="cal-nav" type="button" data-cal="${prev.getFullYear()}-${prev.getMonth()}" aria-label="Previous month">‹</button>
@@ -1870,7 +1889,7 @@ function renderProgress() {
     const delta = Math.round(bw ? last.r - first.r : last.score - first.score);
     const top = (b) => (b.w ? `${fmt(b.w)} ${UNIT} × ${fmt(b.r || 0)}` : `${fmt(b.r)} reps`);
     const pct = first.score ? Math.round(((last.score - first.score) / first.score) * 100) : 0;
-    const change = ordered.length > 1 && (bw ? delta > 0 : pct > 0) ? ` · <span class="up">${bw ? `+${delta} reps` : `${pct}% stronger`}</span>` : "";
+    const change = ordered.length > 1 && (bw ? delta > 0 : pct > 0) ? `, <span class="up">${bw ? `+${delta} reps` : `${pct}% stronger`}</span>` : "";
     const isOpen = openEx === name;
     h += `<li><button class="prow" type="button" data-ex="${esc(name)}" aria-expanded="${isOpen}">
         <span><span class="pname">${esc(name)}</span><span class="chev" aria-hidden="true">▾</span><br><span class="pmeta">Last: ${top(last)}${change}</span></span>
@@ -1890,7 +1909,7 @@ function renderProgress() {
     const ex = up[0];
     const top = (b) => (b.w ? `${fmt(b.w)} ${UNIT} × ${fmt(b.r || 0)}` : `${fmt(b.r)} reps`);
     head = `<div class="headline"><strong>${up.length ? `You're stronger on ${up.length} of ${multi.length} exercise${multi.length === 1 ? "" : "s"}.` : "Holding steady so far."}</strong>${
-      ex ? `<span>${esc(ex.name)}: ${top(ex.ordered[0].best)} → ${top(ex.ordered[ex.ordered.length - 1].best)}</span>` : `<span>Keep logging. Progress shows up after a few weeks.</span>`}</div>`;
+      ex ? `<span>${esc(ex.name)}: ${top(ex.ordered[0].best)} to ${top(ex.ordered[ex.ordered.length - 1].best)}</span>` : `<span>Keep logging. Progress shows up after a few weeks.</span>`}</div>`;
   } else head = `<div class="headline"><strong>Are you getting stronger?</strong><span>Log the same exercise on two different days and you'll see the answer here.</span></div>`;
   $("view-progress").innerHTML = h.replace('<div id="headline"></div>', head);
 }
@@ -1911,13 +1930,13 @@ function renderMine() {
         const prevW = i > 0 ? (S.active.entries[`a-${e}-${i - 1}`]?.w || "") : "";
         const isBw = ex.bw || BW.has(canon(ex.name)), sg = suggest(ex.name, ex.reps, CUSTOM_RIR, isBw);
         return setRow({ key, done: !!v.done, w: v.w, r: v.r, t: v.t, rir: CUSTOM_RIR, sug: sugText(sg, CUSTOM_RIR), phW: sg?.w ? fmt(sg.w) : prev?.w || prevW, phR: sg?.r || prev?.r, copied: v.copied, bw: isBw,
-          label: `${i >= ex.sets ? "Extra set" : "Set " + (i + 1)}${ex.reps ? ` · ${esc(ex.reps)} reps` : ""}`, aria: `${ex.name} set ${i + 1}`,
+          label: `${i >= ex.sets ? "Extra set" : "Set " + (i + 1)}${ex.reps ? `, ${esc(ex.reps)} reps` : ""}`, aria: `${ex.name} set ${i + 1}`,
           rm: i >= ex.sets && i === n - 1 ? "a:" + e : "" });
       }).join("") + `<button class="addset" type="button" data-addset="a:${e}">+ Add a set</button>`;
       const sgC = suggest(ex.name, ex.reps, CUSTOM_RIR, ex.bw || BW.has(canon(ex.name)));
       const doneC = Array.from({ length: n }, (_, i) => S.active.entries[`a-${e}-${i}`]).every((v) => v?.done);
       return `<li><div class="ex-top"><span class="ex-pic">${Poses.svg(canon(ex.name))}<span class="ex-num">${e + 1}</span></span><span class="ex-main"><span class="ex-name">${esc(ex.name)}</span></span>
-        <a class="how" href="https://www.youtube.com/results?search_query=${encodeURIComponent(ex.name + " how to")}" target="_blank" rel="noopener" aria-label="How to do ${esc(ex.name)}, opens YouTube">Watch how ↗</a></div>${coachNote(sgC, doneC, `ca${e}`)}
+        <a class="how" href="https://www.youtube.com/results?search_query=${encodeURIComponent(ex.name + " how to")}" target="_blank" rel="noopener" aria-label="How to do ${esc(ex.name)}, opens YouTube">Watch how</a></div>${coachNote(sgC, doneC, `ca${e}`)}
         <div class="sets">${sets}</div></li>`;
     }).join("");
     h += `<section class="panel"><div class="panel-head"><div><h2 class="h-info">${esc(wk.name)} ${infoBtn("howto", "How to do and log this workout")}</h2><div class="where">Started ${fmtDate(S.active.started)}</div></div></div>
@@ -1950,7 +1969,7 @@ function renderMine() {
     if (S.custom.length) {
       h += `<div class="cards">${S.custom.map((c) => `<div class="card">
         <h3>${esc(c.name)}</h3>
-        <p class="exlist">${c.exercises.map((x) => `${esc(x.name)} (${esc(x.sets)} set${x.sets === 1 ? "" : "s"}${x.reps ? " of " + esc(x.reps) : ""})`).join(" · ")}</p>
+        <p class="exlist">${c.exercises.map((x) => `${esc(x.name)} (${esc(x.sets)} set${x.sets === 1 ? "" : "s"}${x.reps ? " of " + esc(x.reps) : ""})`).join(", ")}</p>
         <div class="row-actions">${confirmDel === c.id
           ? `<span class="muted">Delete this workout?</span><button class="btn" type="button" data-act="del-no">Keep</button><button class="btn danger" type="button" data-act="del-yes" data-id="${esc(c.id)}">Delete</button>`
           : `<button class="btn main" type="button" data-act="start" data-id="${esc(c.id)}">Start</button><button class="btn" type="button" data-act="edit" data-id="${esc(c.id)}">Edit</button><button class="ghost" type="button" data-act="del" data-id="${esc(c.id)}">Delete</button>`}</div>
@@ -1961,7 +1980,7 @@ function renderMine() {
     h += `<div class="row-actions"><button class="btn main" type="button" data-act="new">+ New workout</button></div>`;
     if (S.sessions.length) {
       h += `<div><h2 class="section-title">Recent</h2></div><ul class="history">${S.sessions.slice().reverse().slice(0, 12).map((s) =>
-        `<li><b>${esc(s.name)}</b><span>${fmtDate(s.date)} · ${s.sets.length} sets</span></li>`).join("")}</ul>`;
+        `<li><b>${esc(s.name)}</b><span>${fmtDate(s.date)}, ${s.sets.length} sets</span></li>`).join("")}</ul>`;
     }
   }
   $("view-mine").innerHTML = h;
@@ -2298,7 +2317,7 @@ $("restore-file").addEventListener("change", async (ev) => {
 /* ===== Start ===== */
 const workoutCount = PROGRAM.days.filter((w) => !w.rest).length;
 $("title").textContent = PROGRAM.name;
-$("meta").textContent = `Dumbbell program, ${PROGRAM.cycles} weeks`;
+
 $("sub").textContent = `${workoutCount} short workouts and a rest day each week. Log each set and watch your numbers climb.`;
 const firstNext = nextUp();
 if (firstNext) { cycle = firstNext.c; day = firstNext.d; } else { cycle = PROGRAM.cycles; day = 0; }

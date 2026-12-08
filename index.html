@@ -35,14 +35,14 @@
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #14111b; --surface: #1e1a28; --fg: #efeaf8; --muted: #a49cb8; --line: #2f2940;
-    --accent: #a985ff; --accent-soft: #2d2442; --on-accent: #160f24; --done: #5fd39f; --done-soft: #183427; --danger: #ff7a8c; --line-strong: #756d8c;
+    --bg: #14111b; --surface: #1e1a28; --fg: #efeaf8; --muted: #b8b2cc; --line: #2f2940;
+    --accent: #a985ff; --accent-soft: #2d2442; --on-accent: #160f24; --done: #5fd39f; --done-soft: #183427; --danger: #ff7a8c; --line-strong: #8a82a3;
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
-  --bg: #14111b; --surface: #1e1a28; --fg: #efeaf8; --muted: #a49cb8; --line: #2f2940;
-  --accent: #a985ff; --accent-soft: #2d2442; --on-accent: #160f24; --done: #5fd39f; --done-soft: #183427; --danger: #ff7a8c; --line-strong: #756d8c;
+  --bg: #14111b; --surface: #1e1a28; --fg: #efeaf8; --muted: #b8b2cc; --line: #2f2940;
+  --accent: #a985ff; --accent-soft: #2d2442; --on-accent: #160f24; --done: #5fd39f; --done-soft: #183427; --danger: #ff7a8c; --line-strong: #8a82a3;
   color-scheme: dark;
 }
 * { box-sizing: border-box; }
@@ -470,16 +470,18 @@ canvas:focus-visible, summary:focus-visible, .view:focus-visible { outline: 2px 
   .wrap { max-width: 1040px; }
   #view-progress, #view-mine { max-width: 600px; }
   .panel { overflow: clip; }
-  .panel:has(> .targets) { display: grid; grid-template-columns: minmax(0, 1fr) 320px; }
+  .panel:has(> .targets) { display: grid; grid-template-columns: minmax(0, 1fr) 320px; background: linear-gradient(to right, var(--surface) calc(100% - 321px), var(--line) calc(100% - 321px), var(--line) calc(100% - 320px), color-mix(in srgb, var(--accent-soft) 45%, var(--surface)) calc(100% - 320px)); }
   .panel:has(> .targets) > * { grid-column: 1; }
   .panel:has(> .targets) > .targets {
     grid-column: 2; grid-row: 1 / span 12; align-self: start; position: sticky; top: 16px;
-    grid-template-columns: minmax(0, 1fr); align-items: start; align-content: start; justify-items: center; border: 0; margin: 16px 16px 16px 0; border-radius: 14px; padding: 20px 16px;
+    grid-template-columns: minmax(0, 1fr); align-items: start; align-content: start; justify-items: center; border: 0; margin: 0; border-radius: 0; padding: 20px 16px; background: none; max-height: calc(100vh - 32px); overflow: auto;
   }
   .panel:has(> .targets) > .targets .tl { width: 100%; }
   .bm3d-wrap { width: 240px; }
-  .bm3d { width: 240px; height: 372px; }
+  .bm3d { width: 260px; height: min(420px, calc(100vh - 230px)); min-height: 260px; }
+  .bm3d-wrap { width: 260px; }
 }
+.legend { margin: 8px 0 0; font-size: 0.85rem; }
 </style>
 </head>
 <body>
@@ -1081,7 +1083,7 @@ const Scene3D = (() => {
   function kick() { if (ready && !raf && wrap.isConnected && !lost) { last = performance.now(); raf = requestAnimationFrame(frame); } }
 
   function recolor(counts) {
-    const base = col(css("--line", "#e4dff0")).lerp(col(css("--line-strong", "#8f88a3")), 0.2), acc = col(css("--accent", "#6d3fd1"));
+    const base = col(css("--line", "#e4dff0")).lerp(col(css("--line-strong", "#8f88a3")), 0.45), acc = col(css("--accent", "#6d3fd1"));
     baseMat.color.copy(base); if (skinMat) skinMat.color.copy(base);
     const max = Math.max(0, ...counts.values());
     for (const [grp, e] of muscles) {
@@ -1420,7 +1422,17 @@ let canStore = true;
 try { localStorage.setItem("wp:probe", "1"); localStorage.removeItem("wp:probe"); } catch (e) { canStore = false; }
 let saveFailed = false;
 function saveLocal() { try { localStorage.setItem(KEY, JSON.stringify(S)); if (saveFailed) { saveFailed = false; renderSaveWarn(); } } catch (e) { if (!saveFailed) { saveFailed = true; renderSaveWarn(); } } }
-function touch() { S.updatedAt = Date.now(); saveLocal(); clearTimeout(saveTimer); saveTimer = setTimeout(pushRemote, 900); }
+// Another tab or window may have saved since we loaded: fold its entries in so neither copy is lost.
+function pullLocal() {
+  if (!STANDALONE) return false;
+  try {
+    const raw = localStorage.getItem(KEY); if (!raw) return false;
+    const other = normalize(JSON.parse(raw));
+    if (JSON.stringify(other) === JSON.stringify(S)) return false;
+    S = merge(S, other); return true;
+  } catch (e) { return false; }
+}
+function touch() { S.updatedAt = Date.now(); pullLocal(); saveLocal(); clearTimeout(saveTimer); saveTimer = setTimeout(pushRemote, 900); }
 const stamp = (x) => +(x && (x.u || x.at || x.date)) || 0;
 // Combine two copies of the saved data without losing either side's entries.
 function merge(a, b) {
@@ -1516,9 +1528,11 @@ function renderSaveWarn() {
     : "You're not signed in to Claude here, so what you enter is kept in this browser only, and phones can clear it. Sign in to Claude and reload to save it to your account.";
   box.textContent = why; box.hidden = false;
 }
+addEventListener("storage", (e) => { if (e.key === KEY && pullLocal()) renderAll(); });
 addEventListener("pagehide", () => { clearTimeout(saveTimer); saveLocal(); pushRemote(); });
 document.addEventListener("visibilitychange", async () => {
   if (document.visibilityState === "hidden") { clearTimeout(saveTimer); saveLocal(); pushRemote(); return; }
+  if (document.visibilityState === "visible" && pullLocal()) renderAll();
   if (document.visibilityState !== "visible" || !dbDoc || !syncReady || writing) return;
   try { await pullRemote(); saveLocal(); renderAll(); } catch (e) {}
 });
@@ -1542,8 +1556,8 @@ const pKey = (c, d, e, i) => `p-${c}-${d}-${e}-${i}`;
 const CHECK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 function effortText(rir) {
   if (rir === 0) return "Go until you can't do another good rep";
-  if (rir === 1) return "Stop with 1 rep left in the tank";
-  return `Stop with ${rir} reps left in the tank`;
+  if (rir === 1) return "Stop with 1 rep to spare";
+  return `Stop with ${rir} reps to spare`;
 }
 function e1rm(w, r) { return w * (1 + r / 30); }
 
@@ -1613,7 +1627,7 @@ let hintKey = null, hintMsg = "", showTank = false;
 /* ===== Help tips: small (i) buttons that open a short note in place ===== */
 const TIPS = {
   week: ["Go in order, A to F, then a rest day.", "7 weeks total. Rest any day you need; it keeps your place.", "Warm up 5 minutes. Stop if anything hurts sharply."],
-  howto: ["Lift within the rep range, like 9–11 times.", "Stop with the \"left in the tank\" reps to spare.", "Type weight and reps, then tap the circle.", "First time on a move, type your reps. After that, empty boxes log the faint suggestion.", "\"left\" (optional): reps you had to spare.", "\"Each side\" moves: count one side."],
+  howto: ["Lift within the rep range, like 9–11 times.", "Stop with a few reps to spare, so the last rep feels hard but not impossible.", "Type weight and reps, then tap the circle.", "First time on a move, type your reps. After that, empty boxes log the faint suggestion.", "\"left\" (optional): how many more reps you could have done.", "\"Each side\" moves: count one side."],
   coach: ["Built from your logs: weight, reps, and reps left.", "Goes up as you get stronger.", "Repeats after a tough day. Lighter day if you stall.", "First time on an exercise? Start light."],
 };
 let openTip = null;
@@ -1672,7 +1686,7 @@ function renderPanel() {
         rm: extra && i === n - 1 ? "p:" + xKey(cycle, day, e) : "" });
     }
     const anyDone = Array.from({ length: n }, (_, i) => S.sets[pKey(cycle, day, e, i)]).some((v) => v?.done);
-    sets += `<div class="ex-actions"><button class="addset" type="button" data-addset="p:${xKey(cycle, day, e)}">+ Add a set</button><button class="ghost tankbtn" type="button" data-tank="1" aria-pressed="${showTank}">${showTank ? "Hide" : "Track"} reps left</button>${anyDone ? "" : `<button class="ghost skipbtn" type="button" data-skip="${xKey(cycle, day, e)}" aria-label="Skip ${esc(canon(ex.name))} today">Skip today</button>`}</div>`;
+    sets += `<div class="ex-actions"><button class="addset" type="button" data-addset="p:${xKey(cycle, day, e)}">+ Add a set</button><button class="ghost tankbtn" type="button" data-tank="1" aria-pressed="${showTank}">${showTank ? "Hide" : "Track"} effort</button>${anyDone ? "" : `<button class="ghost skipbtn" type="button" data-skip="${xKey(cycle, day, e)}" aria-label="Skip ${esc(canon(ex.name))} today">Skip today</button>`}</div>`;
     return head + `<div class="sets">${sets}</div></li>`;
   }).join("");
   const where = w.where ? ", " + esc(w.where) : "";
@@ -1680,7 +1694,7 @@ function renderPanel() {
       <span class="progress${doneNow ? " complete" : ""}">${ring(st.done, st.total)}<span>${doneNow ? "Done" : `${st.done} / ${st.total} sets`}</span></span></div>
     ${doneNow ? `<p class="cheer">Workout done! Great job.</p>` : ""}
     ${tipBox("howto")}
-    ${targets(dayEx(cycle, day).map(({ e, ex }) => ({ muscles: ex.muscles, sets: setCount(cycle, day, e) })))}
+    ${targets(dayEx(cycle, day).filter(({ e, ex }) => !Array.from({ length: ex.sets.length }, (_, i) => S.sets[pKey(cycle, day, e, i)]).some((v) => v?.skip)).map(({ e, ex }) => ({ muscles: ex.muscles, sets: setCount(cycle, day, e) })))}
     <ol class="ex">${items}</ol>
     ${libraryBlock(w)}
     <div class="panel-foot">${prev}${next}</div>`;
@@ -1693,7 +1707,7 @@ function targets(list) {
   if (!counts.size) return "";
   const rows = [...counts.entries()].sort((a, b) => b[1] - a[1]);
   return `<div class="targets"><div class="bm-wrap" data-bm3d="${esc(JSON.stringify([...counts]))}">${BodyMap.render(counts)}</div>
-    <div class="tl"><h3>Muscles worked</h3><ul>${rows.slice(0, 6).map(([m, n]) => `<li class="${n * 2 >= rows[0][1] ? "hi" : "lo"}"><span>${esc(plain(m))}</span><b>${fmt(n)} set${n === 1 ? "" : "s"}</b></li>`).join("")}</ul>${rows.length > 6 ? `<p class="muted">+ ${rows.slice(6).map(([m]) => esc(plain(m))).join(", ")}</p>` : ""}</div></div>`;
+    <div class="tl"><h3>Muscles this workout works</h3><ul>${rows.slice(0, 6).map(([m, n]) => `<li class="${n * 2 >= rows[0][1] ? "hi" : "lo"}"><span>${esc(plain(m))}</span><b>${Math.max(1, Math.round(n))} set${Math.max(1, Math.round(n)) === 1 ? "" : "s"}</b></li>`).join("")}</ul><p class="muted legend">Darker means more sets. It updates when you add sets or exercises.</p>${rows.length > 6 ? `<p class="muted">+ ${rows.slice(6).map(([m]) => esc(plain(m))).join(", ")}</p>` : ""}</div></div>`;
 }
 /* ===== Library: add an exercise to a workout ===== */
 const AREAS = { Chest: ["Chest"], Back: ["Lats", "Upper Back", "Rear Delts", "Upper Traps", "Lower Back"], Shoulders: ["Front Delts", "Side Delts", "Rear Delts"], Arms: ["Biceps", "Triceps", "Forearms"], Legs: ["Quads", "Hamstrings", "Glutes", "Adductors", "Calves"], Core: ["Abs", "Obliques", "Lower Back"] };
@@ -2179,7 +2193,7 @@ document.addEventListener("click", async (ev) => {
       if (S.addSeq >= 79) { libMsg = "You've added the most exercises this page can hold."; libOpen = false; renderAll(); return; }
       const slot = 20 + S.addSeq++;
       (S.addEx[day] ||= []).push({ slot, name: x.name, muscles: x.muscles, n: libSets, reps, rir: libRir, from: cycle, ...(x.bw ? { bw: true } : {}), ...(x.side ? { side: true } : {}), u: Date.now() });
-      libMsg = `Added ${x.name} to ${PROGRAM.days[day].name}.`; libOpen = false; libPick = null; touch();
+      libMsg = `Added ${x.name} to ${PROGRAM.days[day].name}.`; libOpen = false; libPick = null; touch(); setTimeout(() => { const li = document.querySelectorAll("ol.ex > li"); const t = li[li.length - 1]; if (t) t.scrollIntoView({ block: "center", behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); }, 60);
     }
     renderAll();
     // On phones, don't pop the keyboard (and scroll the page) just by opening the library.
@@ -2241,12 +2255,12 @@ document.addEventListener("click", async (ev) => {
       catch (e) { restoreMsg = "The backup wasn't saved. Try again when you're ready."; }
       break;
     case "restore": $("restore-file").click(); return;
-    case "restore-yes": if (pendingRestore) { applyBackup(pendingRestore); pendingRestore = null; restoreMsg = "Progress restored from your backup."; } break;
+    case "restore-yes": if (pendingRestore) { try { localStorage.setItem(UNDO_KEY, JSON.stringify(S)); canUndo = true; } catch (e) { canUndo = false; } applyBackup(pendingRestore); pendingRestore = null; restoreMsg = "Progress restored from your backup." + (canUndo ? " Changed your mind? Tap Undo the reset." : ""); } break;
     case "restore-no": pendingRestore = null; restoreMsg = ""; break;
     case "reset": confirmReset = true; break;
     case "reset-no": confirmReset = false; break;
     case "reset-yes":
-      try { localStorage.setItem(UNDO_KEY, JSON.stringify(S)); canUndo = true; } catch (e) { canUndo = false; }
+      if (Object.keys(S.sets).length || S.sessions.length || S.custom.length || (S.addEx && Object.keys(S.addEx).length)) { try { localStorage.setItem(UNDO_KEY, JSON.stringify(S)); canUndo = true; } catch (e) { canUndo = false; } }
       S = blank(); S.updatedAt = S.resetAt = Date.now(); confirmReset = false; cycle = 1; day = 0; touch();
       restoreMsg = canUndo ? "Everything was erased. Changed your mind? Tap Undo the reset." : "Everything was erased."; break;
     case "undo-reset": {

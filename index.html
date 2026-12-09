@@ -581,6 +581,13 @@ canvas:focus-visible, summary:focus-visible, .view:focus-visible { outline: 2px 
 @media (min-width: 900px) {
   .restbar { left: auto; right: 24px; transform: none; }
 }
+/* Install card */
+.install { display: flex; flex-direction: column; gap: 10px; padding: 14px 16px; border-radius: 16px; background: var(--accent-soft); border: 1px solid color-mix(in oklab, var(--accent) 30%, var(--line)); }
+.install strong { font-family: var(--font-display); font-size: 1.1rem; }
+.install ol { margin: 8px 0 0; padding-left: 1.3em; display: flex; flex-direction: column; gap: 6px; }
+.install p { margin: 6px 0 0; }
+.share-ic { display: inline-block; width: 1.15em; height: 1.15em; vertical-align: -0.2em; fill: none; stroke: var(--accent-ink); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+.install-actions { display: flex; gap: 8px; flex-wrap: wrap; }
 </style>
 </head>
 <body>
@@ -2551,7 +2558,7 @@ try { canUndo = !!localStorage.getItem(UNDO_KEY); } catch (e) {}
 function renderFoot() {
   $("sync").textContent = restoreMsg || (!canStore && syncMode !== "account" ? "This browser isn't letting the page save. Your sets will be lost when you close it. Try opening the link in Safari." : syncLost ? "Saving to your Claude account stopped working, so progress is now saved on this device only." : syncMode === "account"
     ? "Your progress is saved to your Claude account, so it follows you to any device where you're signed in."
-    : STANDALONE ? "Your progress is saved on this phone, in this browser. Add the page to your Home Screen so the phone keeps it. Tap Back up every few weeks to keep a copy."
+    : STANDALONE ? "Your progress is saved on this phone, in this browser. For the safest saving, put it on your Home Screen: tap the Share button, then Add to Home Screen. Tap Back up every few weeks to keep a copy."
     : downloads ? "Your progress is saved on this device. Tap Back up every few weeks to keep a copy." : "Your progress is saved on this device.");
   let a = "";
   const every = syncMode === "account" ? " on all your devices" : "";
@@ -2961,12 +2968,42 @@ const fileSaver = { save: async ({ filename, data }) => {
 } };
 (async () => { try { downloads = window.claude?.use ? await window.claude.use("downloads") : fileSaver; } catch (e) { downloads = null; } renderFoot(); })();
 renderSaveWarn();
+/* ===== Install card: on a phone, show how to put the page on the Home Screen ===== */
+(function () {
+  if (!STANDALONE) return;
+  const DK = "wp:install-dismissed";
+  const installed = (navigator.standalone === true) || (window.matchMedia && matchMedia("(display-mode: standalone)").matches);
+  let gone = false; try { gone = !!localStorage.getItem(DK); } catch (e) {}
+  const ua = navigator.userAgent || "", ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1), android = /Android/.test(ua);
+  if (installed || gone || !(ios || android)) return;
+  let deferred = null;
+  const box = document.createElement("section");
+  box.className = "install"; box.setAttribute("aria-label", "Add to Home Screen");
+  const SHARE = `<svg class="share-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4M6 11H5v9h14v-9h-1"/></svg>`;
+  const paint = () => {
+    box.innerHTML = `<div class="install-body"><strong>Keep this on your phone like an app</strong>` + (ios
+      ? `<ol><li>Tap the Share button ${SHARE} at the bottom of the screen. If you don't see it, tap the three dots <b>⋯</b> first.</li><li>Scroll down and tap <b>Add to Home Screen</b>.</li><li>Tap <b>Add</b>. Open Workouts from your Home Screen from now on.</li></ol>`
+      : deferred ? `<p>One tap puts a Workouts icon on your Home Screen.</p>` : `<ol><li>Tap the three dots <b>⋮</b> at the top right.</li><li>Tap <b>Install app</b> or <b>Add to Home screen</b>.</li></ol>`)
+      + `</div><div class="install-actions">${!ios && deferred ? `<button class="btn main" type="button" data-install="yes">Add to Home Screen</button>` : ""}<button class="ghost" type="button" data-install="no">Not now</button></div>`;
+  };
+  paint();
+  box.addEventListener("click", async (ev) => {
+    const b = ev.target.closest("[data-install]"); if (!b) return;
+    if (b.dataset.install === "yes" && deferred) { deferred.prompt(); try { await deferred.userChoice; } catch (e) {} deferred = null; }
+    try { localStorage.setItem(DK, "1"); } catch (e) {}
+    box.remove();
+  });
+  window.addEventListener("beforeinstallprompt", (e) => { e.preventDefault(); deferred = e; paint(); });
+  window.addEventListener("appinstalled", () => box.remove());
+  const anchor = document.getElementById("savewarn");
+  anchor.parentNode.insertBefore(box, anchor.nextSibling);
+})();
 
 
 /* ===== Color theme: pick a preset or any color; kept on this device ===== */
 const Theme = (() => {
   const TK = "wp:theme";
-  const PRESETS = [["Violet", "#6d3fd1"], ["Ocean", "#0b6bcb"], ["Teal", "#0f766e"], ["Sunset", "#c2410c"], ["Rose", "#be185d"], ["Graphite", "#3f4756"]];
+  const PRESETS = [["Violet", "#6d3fd1"], ["Ocean", "#0b6bcb"], ["Teal", "#0f766e"], ["Sunset", "#c2410c"], ["Rose", "#be185d"], ["Yellow", "#f2c200"], ["Graphite", "#3f4756"]];
   const root = document.documentElement;
   const toRgb = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16) / 255);
   const lin = (c) => (c <= 0.03928 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4));

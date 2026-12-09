@@ -493,6 +493,13 @@ canvas:focus-visible, summary:focus-visible, .view:focus-visible { outline: 2px 
 .restbar .ghost { background: transparent; color: var(--bg); border: 1.5px solid color-mix(in srgb, var(--bg) 55%, transparent); border-radius: 22px; min-height: 40px; padding: 0 12px; font: inherit; font-size: 0.9rem; font-weight: 600; cursor: pointer; }
 .bm3d-wrap { width: 170px; }
 .bm3d { width: 170px; height: 260px; }
+.ex-links { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; }
+.demobtn { background: none; border: 0; padding: 12px 0; margin: -12px 0; font: inherit; font-size: 13px; font-weight: 600; cursor: pointer; text-decoration: underline; }
+.demo { margin: 6px 16px 0; padding: 10px; border-radius: 14px; background: color-mix(in srgb, var(--accent-soft) 45%, var(--surface)); display: flex; flex-direction: column; gap: 8px; align-items: stretch; }
+.demo-stage { height: 230px; border-radius: 10px; display: grid; place-items: center; font-size: 0.95rem; color: var(--muted); text-align: center; overflow: hidden; }
+.demo-canvas { display: block; width: 100%; height: 100%; }
+.demo-cue { margin: 0; font-size: 0.95rem; }
+.demo .ghost { align-self: flex-start; min-height: 44px; }
 @media (min-width: 900px) {
   .wrap { max-width: 1040px; }
   #view-progress, #view-mine { max-width: 600px; }
@@ -1183,7 +1190,190 @@ const Scene3D = (() => {
     } catch (e) { try { r && r.dispose(); cv && cv.remove(); } catch (x) {} return false; }
   }
 
-  return { mountAll, burst, ready: () => !!T && !failed, warm: () => { if (!calm()) load(); } };
+  return { mountAll, burst, ready: () => !!T && !failed, warm: () => { if (!calm()) load(); }, load, col: (c) => col(c), prep: (r) => prep(r), lum: (v) => lum(v) };
+})();
+
+/* ===== "Show me": a plain mannequin that acts out an exercise =====
+   Joints are solved by hand (angles and two-bone IK) so the limbs always connect.
+   Needs three.js through Scene3D; if 3D isn't available the button is simply not offered. */
+const Demo = (() => {
+  const L = { thigh: 0.43, shin: 0.43, torso: 0.52, ua: 0.30, fa: 0.27 };
+  const rad = (d) => (d * Math.PI) / 180;
+  const dir = (a) => [Math.sin(a), -Math.cos(a)];
+  const add = (p, q) => [p[0] + q[0], p[1] + q[1]];
+  const sc = (v, k) => [v[0] * k, v[1] * k];
+  const mix = (a, b, s) => a + (b - a) * s;
+  const ease = (x) => x * x * (3 - 2 * x);
+  const CYCLE = 4.4;
+  const shape = (t) => { const u = t / CYCLE; return u < 0.34 ? ease(u / 0.34) : u < 0.44 ? 1 : ease(1 - (u - 0.44) / 0.56); };
+
+  function ik(A, B, l1, l2, pick) {
+    const dx = B[0] - A[0], dy = B[1] - A[1];
+    const d = Math.min(Math.hypot(dx, dy), l1 + l2 - 1e-4) || 1e-4;
+    const a = (l1 * l1 - l2 * l2 + d * d) / (2 * d), h = Math.sqrt(Math.max(0, l1 * l1 - a * a));
+    const ux = dx / d, uy = dy / d, mx = A[0] + ux * a, my = A[1] + uy * a;
+    const c1 = [mx - uy * h, my + ux * h], c2 = [mx + uy * h, my - ux * h];
+    const better = { fwd: (p, q) => p[0] >= q[0], back: (p, q) => p[0] <= q[0], up: (p, q) => p[1] >= q[1], low: (p, q) => p[1] <= q[1] }[pick || "fwd"];
+    return better(c1, c2) ? c1 : c2;
+  }
+  const FOOT = 0.05, STAND_Y = FOOT + L.thigh + L.shin;
+  const standing = { P: [0, STAND_Y], phi: 0, ankles: [[0, FOOT], [0, FOOT]], knee: ["fwd", "fwd"] };
+  const hang = { a: 0, b: 0 };
+  const FAMILIES = {
+    curl: { hot: "arms", cam: [0.05, 0.93, 1.0], front: false, def: (s) => ({ ...standing, arms: { a: rad(6), b: rad(mix(2, 148, s)) } }) },
+    ohp: { hot: "arms", cam: [0.05, 1.0, 1.12], def: (s) => ({ ...standing, arms: { a: rad(mix(28, 168, s)), b: rad(mix(165, 176, s)) } }) },
+    ohtri: { hot: "arms", cam: [0.05, 1.0, 1.12], def: (s) => ({ ...standing, arms: { a: rad(172), b: rad(mix(-12, 174, s)) } }) },
+    shrug: { hot: "torso", cam: [0.05, 0.93, 1.0], def: (s) => ({ ...standing, lift: 0.06 * s, arms: hang }) },
+    lateral: { hot: "arms", cam: [0, 0.93, 1.0], front: true, def: (s) => ({ ...standing, arms: { a: rad(mix(6, 88, s)), b: rad(mix(6, 88, s)) } }) },
+    squat: { hot: "legs", cam: [0.05, 0.9, 1.0], def: (s) => ({ P: [mix(0, -0.22, s), mix(STAND_Y, 0.5, s)], phi: rad(mix(0, 40, s)), ankles: [[0, FOOT], [0, FOOT]], knee: ["fwd", "fwd"], arms: { a: rad(36), b: rad(146) } }) },
+    lunge: { hot: "legs", cam: [0, 0.9, 1.0], def: (s) => ({ P: [0, mix(0.76, 0.42, s)], phi: 0, ankles: [[0.4, FOOT], [-0.4, FOOT + 0.07]], knee: ["fwd", "low"], arms: hang }) },
+    hinge: { hot: "legs", cam: [0.05, 0.85, 0.95], def: (s) => ({ P: [mix(0, -0.28, s), mix(STAND_Y, 0.79, s)], phi: rad(mix(0, 78, s)), ankles: [[0, FOOT], [0, FOOT]], knee: ["fwd", "fwd"], arms: hang }) },
+    row: { hot: "torso", cam: [0.05, 0.85, 0.95], def: (s) => ({ P: [-0.28, 0.8], phi: rad(70), ankles: [[0, FOOT], [0, FOOT]], knee: ["fwd", "fwd"], arms: { a: rad(mix(0, -95, s)), b: rad(mix(0, -6, s)) } }) },
+    lying: { hot: "arms", cam: [0.2, 0.6, 0.85], bench: true, def: (s) => ({ P: [0, 0.5], phi: rad(90), ankles: [[-0.42, FOOT], [-0.42, FOOT]], knee: ["up", "up"], arms: { a: rad(mix(285, 180, s)), b: rad(180) } }) },
+    floor: { hot: "arms", cam: [0.2, 0.5, 0.85], def: (s) => ({ P: [0, 0.17], phi: rad(90), ankles: [[-0.42, FOOT], [-0.42, FOOT]], knee: ["up", "up"], arms: { a: rad(mix(255, 180, s)), b: rad(180) } }) },
+    pushup: { hot: "arms", cam: [0.72, 0.5, 0.9], def: (s) => {
+      const g = rad(mix(22, 5, s)), c = [Math.cos(g), Math.sin(g)], T = [0, 0.05];
+      return { P: add(T, sc(c, L.thigh + L.shin)), phi: rad(90) - g, ankles: [T, T], knee: ["fwd", "fwd"], foot: [0.03, -0.06], armsIk: { hand: [1.3, 0.03], pick: "back" } };
+    } },
+  };
+  const CUES = {
+    curl: "Keep your elbows by your sides. Curl up, then lower for a slow count of three.",
+    ohp: "Start with the weights at your shoulders. Press straight up, then lower slowly.",
+    ohtri: "Keep your upper arms still. Straighten your arms overhead, then lower behind your head.",
+    shrug: "Lift your shoulders toward your ears, pause, then lower.",
+    lateral: "Raise the weights out to the sides up to shoulder height, then lower slowly.",
+    squat: "Hold one weight at your chest. Sit back and down with your knees over your toes, then stand.",
+    lunge: "Step one foot back. Lower straight down, then press up through the front foot.",
+    hinge: "Push your hips back and keep your back flat. The weights slide down your legs, then stand tall.",
+    row: "Hinge forward with a flat back. Pull your elbows back, then lower slowly.",
+    lying: "Lie back and press the weights straight up over your chest, then lower slowly.",
+    floor: "Lie on the floor and press the weights straight up, then lower until your elbows touch down.",
+    pushup: "Keep your body in one straight line. Lower your chest, then push the floor away.",
+  };
+  // Which demo (if any) fits an exercise name. Only moves that are drawn correctly are offered.
+  function kindFor(name) {
+    const n = String(name || "").toLowerCase(), k = typeof Poses !== "undefined" ? Poses.kind(n) : "db";
+    if (k === "curl") return /wrist|hammer.*cross/.test(n) ? null : "curl";
+    if (k === "ohp") return /arnold|z press/.test(n) ? null : "ohp";
+    if (k === "ohtri") return /overhead|extension/.test(n) && !/lying|skull/.test(n) ? "ohtri" : null;
+    if (k === "lateral") return /lateral|side raise/.test(n) ? "lateral" : null;
+    if (k === "shrug") return /shrug/.test(n) ? "shrug" : null;
+    if (k === "squat") return /squat/.test(n) ? "squat" : null;
+    if (k === "lunge") return /split squat|lunge/.test(n) && !/step/.test(n) ? "lunge" : null;
+    if (k === "hinge") return /deadlift|rdl|good morning/.test(n) ? "hinge" : null;
+    if (k === "row") return /upright|renegade|inverted|seal/.test(n) ? null : "row";
+    if (k === "lying") return /bench|chest press|incline|squeeze/.test(n) ? "lying" : null;
+    if (k === "floor") return "floor";
+    if (k === "pushup") return /push-up|pushup/.test(n) ? "pushup" : null;
+    return null;
+  }
+
+  function frame(kind, s) {
+    const F = FAMILIES[kind], p = F.def(s), up = [Math.sin(p.phi), Math.cos(p.phi)], fwd = [Math.cos(p.phi), -Math.sin(p.phi)];
+    const hip = p.P, sh = add(add(hip, sc(up, L.torso)), [0, p.lift || 0]);
+    const head = add(sh, sc(up, 0.21)), nose = add(head, sc(fwd, 0.1));
+    const legs = [0, 1].map((i) => { const ankle = p.ankles[i]; return { ankle, knee: ik(hip, ankle, L.thigh, L.shin, p.knee[i]), toe: add(ankle, p.foot || [0.12, -0.03]) }; });
+    let arms;
+    if (p.armsIk) { const el = ik(sh, p.armsIk.hand, L.ua, L.fa, p.armsIk.pick); arms = [{ elbow: el, hand: p.armsIk.hand }, { elbow: el, hand: p.armsIk.hand }]; }
+    else {
+      const mk = (m) => { const e = add(sh, sc(dir(p.arms.a * m), L.ua)); return { elbow: e, hand: add(e, sc(dir(p.arms.b * m), L.fa)) }; };
+      arms = F.front ? [mk(1), mk(-1)] : [mk(1), mk(1)];
+    }
+    return { hip, sh, head, nose, legs, arms };
+  }
+
+  let T = null, renderer = null, scene = null, cam = null, rig = null, stage = null, kind = null, raf = 0, playing = true, clock = 0, last = 0, lost = false;
+  const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+  function build() {
+    const S3 = Scene3D, col = S3.col, v3 = (a, z) => new T.Vector3(a[0], a[1], z);
+    scene = new T.Scene(); const G = new T.Group(); scene.add(G);
+    const css = (n, d) => getComputedStyle(document.documentElement).getPropertyValue(n).trim() || d;
+    const surf = col(css("--surface", "#fff")), dark = (surf.r + surf.g + surf.b) / 3 < 0.3;
+    const base = new T.MeshLambertMaterial({ color: dark ? surf.clone().lerp(col(css("--line-strong", "#8a82a3")), 0.6) : col(css("--line", "#e4dff0")).lerp(col(css("--line-strong", "#8f88a3")), 0.5) });
+    const hotM = new T.MeshLambertMaterial({ color: col(css("--accent", "#6d3fd1")) });
+    const iron = new T.MeshLambertMaterial({ color: col(dark ? "#d8d4e6" : "#2b2438") });
+    const floorM = new T.MeshLambertMaterial({ color: col(css("--line-strong", "#8f88a3")) });
+    const cyl = new T.CylinderGeometry(1, 1, 1, 14), sph = new T.SphereGeometry(1, 16, 12);
+    const mesh = (g, m) => { const o = new T.Mesh(g, m); G.add(o); return o; };
+    const F = FAMILIES[kind], H = F.hot;
+    const mArm = H === "arms" ? hotM : base, mLeg = H === "legs" ? hotM : base, mTor = H === "torso" ? hotM : base;
+    const UP = new T.Vector3(0, 1, 0);
+    const seg = (m, r) => ({ m: mesh(cyl, m), r });
+    const ball = (m, r) => { const o = mesh(sph, m); o.scale.setScalar(r); return o; };
+    const bell = () => { const g = new T.Group(); const h = new T.Mesh(cyl, iron); h.rotation.x = Math.PI / 2; h.scale.set(0.014, 0.2, 0.014); g.add(h); for (const z of [-0.09, 0.09]) { const pl = new T.Mesh(cyl, iron); pl.rotation.x = Math.PI / 2; pl.position.z = z; pl.scale.set(0.055, 0.035, 0.055); g.add(pl); } G.add(g); return g; };
+    const rigObj = {
+      torso: seg(mTor, 0.156), head: ball(base, 0.105), nose: ball(mTor, 0.025), hipB: [ball(mLeg, 0.08), ball(mLeg, 0.08)], shB: [ball(mArm, 0.075), ball(mArm, 0.075)],
+      thigh: [seg(mLeg, 0.088), seg(mLeg, 0.088)], shin: [seg(mLeg, 0.069), seg(mLeg, 0.069)], foot: [seg(mLeg, 0.050), seg(mLeg, 0.050)], kneeB: [ball(mLeg, 0.062), ball(mLeg, 0.062)],
+      ua: [seg(mArm, 0.065), seg(mArm, 0.065)], fa: [seg(mArm, 0.055), seg(mArm, 0.055)], elbB: [ball(mArm, 0.052), ball(mArm, 0.052)], handB: [ball(mArm, 0.05), ball(mArm, 0.05)],
+      bells: kind === "pushup" ? [] : [bell(), bell()],
+    };
+    const fl = mesh(new T.BoxGeometry(4, 0.02, 1.2), floorM); fl.position.set(0.3, -0.01, 0);
+    if (F.bench) { const b = mesh(new T.BoxGeometry(0.95, 0.1, 0.34), floorM); b.position.set(0.22, 0.35, 0); const lg = mesh(new T.BoxGeometry(0.06, 0.3, 0.3), floorM); lg.position.set(0.55, 0.15, 0); const lg2 = lg.clone(); lg2.position.set(-0.1, 0.15, 0); G.add(lg2); }
+    scene.add(new T.HemisphereLight(0xffffff, 0x8a84a8, S3.lum(1.0)));
+    const sun = new T.DirectionalLight(0xffffff, S3.lum(0.7)); sun.position.set(2, 4, 5); scene.add(sun);
+    cam = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 30);
+    const az = F.front ? 0 : 0.5, c = F.cam;
+    cam.position.set(c[0] + Math.sin(az) * 8, c[1] + 0.25, Math.cos(az) * 8); cam.lookAt(c[0], c[1], 0);
+    rig = { rigObj, UP, v3, G, seg: (s, a, b) => { const v = new T.Vector3().subVectors(b, a), len = v.length() || 1e-4; s.m.position.copy(a).addScaledVector(v, 0.5); s.m.scale.set(s.r, len, s.r); s.m.quaternion.setFromUnitVectors(UP, v.normalize()); } };
+  }
+  function pose(s) {
+    const F = FAMILIES[kind], f = frame(kind, s), R = rig.rigObj, v3 = rig.v3, front = !!F.front;
+    const side = (i, d) => (i ? -d : d), zOf = (i, d) => (front ? 0 : side(i, d)), xOf = (i, d) => (front ? side(i, d) : 0);
+    const pt = (a, i, d) => { const o = v3(a, zOf(i, d)); o.x += xOf(i, d); return o; };
+    const hipC = v3(f.hip, 0), shC = v3(f.sh, 0);
+    rig.seg(R.torso, hipC, shC);
+    R.head.position.copy(v3(f.head, 0)); R.nose.position.copy(v3(f.nose, 0)); R.nose.visible = !front;
+    for (let i = 0; i < 2; i++) {
+      const hp = pt(f.hip, i, 0.09), kn = pt(f.legs[i].knee, i, 0.09), an = pt(f.legs[i].ankle, i, 0.09), to = pt(f.legs[i].toe, i, 0.09);
+      R.hipB[i].position.copy(hp); rig.seg(R.thigh[i], hp, kn); R.kneeB[i].position.copy(kn); rig.seg(R.shin[i], kn, an); rig.seg(R.foot[i], an, to);
+      const sp = pt(f.sh, i, 0.17), el = pt(f.arms[i].elbow, i, 0.17), hd = pt(f.arms[i].hand, i, 0.17);
+      R.shB[i].position.copy(sp); rig.seg(R.ua[i], sp, el); R.elbB[i].position.copy(el); rig.seg(R.fa[i], el, hd); R.handB[i].position.copy(hd);
+      if (R.bells[i]) R.bells[i].position.copy(hd);
+    }
+  }
+  function size() {
+    const w = stage.clientWidth || 300, h = stage.clientHeight || 220, c = FAMILIES[kind].cam, hh = c[2], ww = hh * (w / h);
+    const sz = renderer.getSize(new T.Vector2());
+    if (Math.round(sz.x) !== w || Math.round(sz.y) !== h) renderer.setSize(w, h, false);
+    cam.left = -ww; cam.right = ww; cam.top = hh; cam.bottom = -hh; cam.updateProjectionMatrix();
+  }
+  function paint() { if (!renderer || !stage || !stage.isConnected || lost) return; size(); pose(shape(clock)); renderer.render(scene, cam); }
+  function loop(t) {
+    raf = 0; if (!stage || !stage.isConnected || lost) return;
+    const dt = Math.min(0.05, (t - last) / 1000 || 0.016); last = t;
+    if (playing) clock = (clock + dt) % CYCLE;
+    paint();
+    if (playing && !document.hidden) raf = requestAnimationFrame(loop);
+  }
+  function kick() { if (!raf && stage && stage.isConnected && !lost) { last = performance.now(); raf = requestAnimationFrame(loop); } }
+  function setPlay(on) { playing = on; const b = document.querySelector("[data-demo-play]"); if (b) { b.textContent = on ? "Pause" : "Play"; b.setAttribute("aria-label", on ? "Pause the demo" : "Play the demo"); } if (on) kick(); else paint(); }
+
+  async function mountAll() {
+    const host = document.querySelector(".demo[data-demo]");
+    if (!host) { if (raf) cancelAnimationFrame(raf); raf = 0; stage = null; return; }
+    const t = await Scene3D.load();
+    const now = document.querySelector(".demo[data-demo]");
+    if (!now) return;
+    if (!t) { now.querySelector(".demo-stage").textContent = "This demo needs 3D graphics, which this browser can't use right now."; return; }
+    T = t; stage = now.querySelector(".demo-stage");
+    try {
+      if (!renderer) {
+        const cv = document.createElement("canvas"); cv.className = "demo-canvas"; cv.setAttribute("role", "img");
+        renderer = new T.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, powerPreference: "low-power" });
+        renderer.setPixelRatio(Math.min(devicePixelRatio || 1, 2)); renderer.setClearColor(0x000000, 0); Scene3D.prep(renderer);
+        cv.addEventListener("webglcontextlost", (e) => { e.preventDefault(); lost = true; }); cv.addEventListener("webglcontextrestored", () => { lost = false; kick(); });
+      }
+      const k = now.dataset.demo;
+      if (k !== kind || !scene) { kind = k; build(); clock = 0; playing = !calm(); }
+      renderer.domElement.setAttribute("aria-label", `3D figure showing how to do this exercise. ${CUES[kind]}`);
+      stage.replaceChildren(renderer.domElement);
+      const b = now.querySelector("[data-demo-play]"); if (b) b.textContent = playing ? "Pause" : "Play";
+      paint(); if (playing) kick();
+    } catch (e) { stage.textContent = "This demo couldn't start on this device."; }
+  }
+  document.addEventListener("click", (e) => { const b = e.target.closest("[data-demo-play]"); if (b) setPlay(!playing); });
+  document.addEventListener("visibilitychange", () => { if (!document.hidden && playing) kick(); });
+  return { mountAll, kindFor, cue: (k) => CUES[k] || "", seek: (c) => { playing = false; clock = c; paint(); }, kinds: () => Object.keys(FAMILIES) };
 })();
 
 /* ===== Coach: suggested weight and reps =====
@@ -1651,7 +1841,7 @@ function lastTime(d, e, i) {
   for (let pc = cycle - 1; pc >= 1; pc--) { const s = S.sets[pKey(pc, d, e, i)]; if (s && (s.w || s.r)) return s; }
   return null;
 }
-let hintKey = null, hintMsg = "", showTank = false;
+let hintKey = null, hintMsg = "", showTank = false, openDemo = null;
 /* ===== Help tips: small (i) buttons that open a short note in place ===== */
 const TIPS = {
   week: ["Go in order, A to F, then a rest day.", "7 weeks total. Rest any day you need; it keeps your place.", "Warm up 5 minutes. Stop if anything hurts sharply."],
@@ -1691,12 +1881,12 @@ function renderPanel() {
     return;
   }
   const items = dayEx(cycle, day).map(({ e, ex }, pos) => {
-    const q = encodeURIComponent(canon(ex.name) + " how to");
+    const q = encodeURIComponent(canon(ex.name) + " how to"), dk = Demo.kindFor(ex.name);
     const n = setCount(cycle, day, e), base = ex.sets.length;
     const sg0 = suggest(ex.name, ex.sets[0].reps, ex.sets[0].rir, ex.bodyweight);
     const allDone = Array.from({ length: n }, (_, i) => S.sets[pKey(cycle, day, e, i)]).every((v) => v?.done);
     const head = `<li><div class="ex-top"><span class="ex-pic">${Poses.svg(canon(ex.name))}<span class="ex-num">${pos + 1}</span></span><span class="ex-main"><span class="ex-name">${esc(ex.name)}</span><span class="muscles">${(ex.muscles || []).map((m) => esc(plain(m))).join(", ")}</span>${ex.added ? `<span class="added-tag">Added by you, <button class="linkbtn" type="button" data-unadd="${day}-${e}" aria-label="Remove ${esc(ex.name)} from ${esc(w.name)}">Remove</button></span>` : ""}</span>
-      <a class="how" href="https://www.youtube.com/results?search_query=${q}" target="_blank" rel="noopener" aria-label="How to do ${esc(canon(ex.name))}, opens YouTube">Watch how</a></div>${coachNote(sg0, allDone, `c${e}`)}`;
+      <span class="ex-links"><a class="how" href="https://www.youtube.com/results?search_query=${q}" target="_blank" rel="noopener" aria-label="How to do ${esc(canon(ex.name))}, opens YouTube">Watch how</a>${dk ? `<button class="how demobtn" type="button" data-demo-open="${dk}-${day}-${e}" aria-expanded="${openDemo === `${day}-${e}`}" aria-label="Show me how to do ${esc(canon(ex.name))} in 3D">${openDemo === `${day}-${e}` ? "Hide demo" : "Show me"}</button>` : ""}</span></div>${dk && openDemo === `${day}-${e}` ? `<div class="demo" data-demo="${dk}"><div class="demo-stage" aria-live="polite">Loading the demo.</div><p class="demo-cue">${esc(Demo.cue(dk))}</p><button class="ghost" type="button" data-demo-play>Pause</button></div>` : ""}${coachNote(sg0, allDone, `c${e}`)}`;
     const skipped = Array.from({ length: base }, (_, i) => S.sets[pKey(cycle, day, e, i)]).some((v) => v?.skip);
     if (skipped) return head + `<div class="sets"><p class="skipped"><span>Skipped today</span><button class="ghost" type="button" data-skip="${xKey(cycle, day, e)}" aria-label="Undo skip for ${esc(canon(ex.name))}">Undo</button></p></div></li>`;
     let sets = "";
@@ -2113,7 +2303,7 @@ function renderAllInner() {
   if (tab === "progress") renderProgress();
   if (tab === "mine") renderMine();
   renderFoot();
-  Scene3D.mountAll();
+  Scene3D.mountAll(); Demo.mountAll();
 }
 
 function entryFor(key) {
@@ -2216,6 +2406,7 @@ document.addEventListener("click", async (ev) => {
   if (!t) return;
   const d = t.dataset;
   if (d.tab) { if (editing) readEditor(); tab = d.tab; renderAll(); return; }
+  if (d.demoOpen !== undefined) { const [, dd, ee] = d.demoOpen.split("-"); const k = `${dd}-${ee}`; openDemo = openDemo === k ? null : k; renderAll(); return; }
   if (d.tank) { showTank = !showTank; renderAll(); return; }
   if (d.toggle) { toggle(d.toggle); return; }
   if (d.goto) { [cycle, day] = d.goto.split("-").map(Number); renderAll(); window.scrollTo({ top: 0, behavior: matchMedia("(prefers-reduced-motion: reduce)").matches ? "auto" : "smooth" }); return; }

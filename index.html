@@ -2561,7 +2561,7 @@ try { canUndo = !!localStorage.getItem(UNDO_KEY); } catch (e) {}
 function renderFoot() {
   $("sync").textContent = restoreMsg || (!canStore && syncMode !== "account" ? "This browser isn't letting the page save. Your sets will be lost when you close it. Try opening the link in Safari." : syncLost ? "Saving to your Claude account stopped working, so progress is now saved on this device only." : syncMode === "account"
     ? "Your progress is saved to your Claude account, so it follows you to any device where you're signed in."
-    : STANDALONE ? "Your progress is saved on this phone, in this browser. For the safest saving, put it on your Home Screen: tap the Share button, then Add to Home Screen. Tap Back up every few weeks to keep a copy."
+    : STANDALONE ? "Your progress is saved on this phone, in this browser. For the safest saving, put it on your Home Screen: tap Share, then Add to Home Screen. Tap Back up every few weeks to keep a copy."
     : downloads ? "Your progress is saved on this device. Tap Back up every few weeks to keep a copy." : "Your progress is saved on this device.");
   let a = "";
   const every = syncMode === "account" ? " on all your devices" : "";
@@ -2991,7 +2991,7 @@ renderSaveWarn();
       return;
     }
     box.innerHTML = `<div class="install-body"><strong>Keep this on your phone like an app</strong>` + (ios
-      ? `<ol><li>Tap the Share button ${SHARE} at the bottom of the screen. If you don't see it, tap the three dots <b>⋯</b> first.</li><li>Scroll down and tap <b>Add to Home Screen</b>.</li><li>Tap <b>Add</b>. Open Workouts from your Home Screen from now on.</li></ol>`
+      ? `<ol><li>Open this page in Safari. At the bottom, tap the Share button ${SHARE}. If you only see a menu button <b>≡</b> or three dots <b>⋯</b>, tap that, then tap <b>Share</b>.</li><li>Tap <b>View More</b> if you need to, then tap <b>Add to Home Screen</b>.</li><li>Tap <b>Add</b>. Open Workouts from your Home Screen from now on.</li></ol>`
       : deferred ? `<p>One tap puts a Workouts icon on your Home Screen.</p>` : `<ol><li>Tap the three dots <b>⋮</b> at the top right.</li><li>Tap <b>Install app</b> or <b>Add to Home screen</b>.</li></ol>`)
       + `</div><div class="install-actions">${!ios && deferred ? `<button class="btn main" type="button" data-install="yes">Add to Home Screen</button>` : ""}<button class="ghost" type="button" data-install="no">Not now</button></div>`;
   };

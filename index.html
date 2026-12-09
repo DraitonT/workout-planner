@@ -679,6 +679,30 @@ body.resting .strip { top: 56px; box-shadow: 0 -2px 0 var(--bg); }
   .sets .set.row1, .setsh { grid-template-columns: 20px minmax(0, 1fr) minmax(0, 1fr) 44px 44px; }
   .sets .set.row1.nowt, .setsh.nowt { grid-template-columns: 20px minmax(0, 2fr) 44px 44px; }
 }
+
+/* ===== Home and Settings tabs ===== */
+.tabs { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; }
+@media (max-width: 699px) { .tab span { font-size: 11.5px; white-space: nowrap; } .tab-ic { width: 46px !important; padding: 4px 12px !important; } }
+.hhead { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
+.hcard { display: flex; flex-direction: column; gap: 6px; padding: 16px; border-radius: 18px; background: var(--surface); border: 1px solid var(--line); }
+.hcard.up { background: color-mix(in srgb, var(--accent-soft) 70%, var(--surface)); border-color: color-mix(in oklab, var(--accent) 30%, var(--line)); }
+.hcard .hk { font-size: 0.78rem; font-weight: 800; text-transform: uppercase; letter-spacing: .05em; color: var(--accent-ink); }
+.hcard strong { font-family: var(--font-display); font-size: 1.6rem; line-height: 1.1; }
+.hcard .btn { align-self: flex-start; margin-top: 6px; }
+.hbar { height: 8px; border-radius: 4px; background: var(--line); overflow: hidden; margin-top: 4px; }
+.hbar i { display: block; height: 100%; background: var(--done); border-radius: 4px; }
+.hweek { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 6px; text-align: center; }
+.wd { display: flex; flex-direction: column; align-items: center; gap: 4px; font-size: 0.8rem; color: var(--muted); font-weight: 600; }
+.wd i { width: 36px; height: 36px; border-radius: 50%; border: 1.5px solid var(--line); display: grid; place-items: center; font-style: normal; font-weight: 800; }
+.wd.did i { background: var(--done); border-color: var(--done); color: var(--surface); }
+.wd.today i { border-color: var(--accent); box-shadow: 0 0 0 2px color-mix(in oklab, var(--accent) 35%, transparent); }
+.wd.today { color: var(--fg); }
+.hquick { display: grid; gap: 8px; }
+.hadd { display: flex; align-items: center; gap: 12px; min-height: 56px; padding: 10px 14px; border-radius: 16px; border: 1.5px dashed var(--line-strong, var(--line)); background: none; font: inherit; font-weight: 600; color: var(--accent-ink); cursor: pointer; text-align: left; touch-action: manipulation; }
+.hadd b { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 50%; background: var(--accent); color: var(--on-accent); font-size: 1.3rem; line-height: 1; }
+.hadd small { display: block; color: var(--muted); font-weight: 500; font-size: 0.85rem; }
+#view-settings .foot-more > summary { display: none; }
+#view-settings .opts { margin: 0; }
 </style>
 </head>
 <body>
@@ -690,10 +714,14 @@ body.resting .strip { top: 56px; box-shadow: 0 -2px 0 var(--bg); }
   <p class="savewarn" id="savewarn" role="status" hidden></p>
 
   <nav class="tabs" role="tablist" aria-label="Sections">
+    <button class="tab" type="button" role="tab" id="tab-home" data-tab="home" aria-controls="view-home"><svg class="tab-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7M6.5 9.5V19h11V9.5M10 19v-5h4v5"/></svg><span>Home</span></button>
     <button class="tab" type="button" role="tab" id="tab-program" data-tab="program" aria-controls="view-program"><svg class="tab-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8v8M18 8v8M3 10v4M21 10v4M6 12h12"/></svg><span>Program</span></button>
     <button class="tab" type="button" role="tab" id="tab-progress" data-tab="progress" aria-controls="view-progress"><svg class="tab-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h16M8 15l4-4 3 3 5-6"/></svg><span>Progress</span></button>
     <button class="tab" type="button" role="tab" id="tab-mine" data-tab="mine" aria-controls="view-mine"><svg class="tab-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6.5h11M9 12h11M9 17.5h7M4.5 6.5h.01M4.5 12h.01M4.5 17.5h.01"/></svg><span>My workouts</span></button>
+    <button class="tab" type="button" role="tab" id="tab-settings" data-tab="settings" aria-controls="view-settings"><svg class="tab-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16M9 5v4M15 10v4M8 15v4"/></svg><span>Settings</span></button>
   </nav>
+
+  <section class="view" id="view-home" role="tabpanel" tabindex="0" aria-labelledby="tab-home"></section>
 
   <section class="view" id="view-program" role="tabpanel" tabindex="0" aria-labelledby="tab-program">
     <div class="cycles">
@@ -709,10 +737,13 @@ body.resting .strip { top: 56px; box-shadow: 0 -2px 0 var(--bg); }
   <section class="view" id="view-progress" role="tabpanel" tabindex="0" aria-labelledby="tab-progress" hidden></section>
   <section class="view" id="view-mine" role="tabpanel" tabindex="0" aria-labelledby="tab-mine" hidden></section>
 
+  <section class="view" id="view-settings" role="tabpanel" tabindex="0" aria-labelledby="tab-settings" hidden>
+    <h2 class="section-title">Settings</h2>
+    <div id="settings-top"></div>
+    <div class="foot"><p class="sync" id="sync"></p><div class="row-actions" id="foot-actions"></div><p class="credit">Body map: anatomy from open-anatomy-3d, adapted from BodyParts3D © DBCLS (CC BY 4.0), the Human Reference Atlas (HuBMAP) and MakeHuman (CC0).</p></div>
+  </section>
+
   <footer class="foot">
-    <p class="sync" id="sync"></p>
-    <div class="row-actions" id="foot-actions"></div>
-    <p class="credit">Body map: anatomy from open-anatomy-3d, adapted from BodyParts3D © DBCLS (CC BY 4.0), the Human Reference Atlas (HuBMAP) and MakeHuman (CC0).</p>
     <p class="sr" id="live" aria-live="polite"></p>
     <input type="file" id="restore-file" accept="application/json,.json" class="sr" tabindex="-1" aria-hidden="true">
   </footer>
@@ -1895,7 +1926,7 @@ const Coach = (() => {
 /* ===== Saved state =====
    One object per person. Kept in this browser, and also in the person's
    Claude account when the page is allowed to save there. */
-const BUILD = "261209160043";
+const BUILD = "261209161817";
 const KEY = "wp:v2:" + PROGRAM.name;
 const OLD_KEY = "wp:" + PROGRAM.name;
 function blank() { return { v: 2, addEx: {}, addSeq: 0, unit: "lb", unitAt: 0, updatedAt: 0, resetAt: 0, sets: {}, extra: {}, custom: [], sessions: [], gone: [], active: null, swap: {} }; }
@@ -2172,7 +2203,7 @@ function renderSaveWarn() {
 addEventListener("storage", (e) => { if (e.key === KEY && pullLocal()) renderAll(); });
 addEventListener("pagehide", () => { clearTimeout(saveTimer); saveLocal(); pushRemote(); });
 document.addEventListener("change", (e) => {
-  const t = e.target; if (!t || t.id !== "myw-in") return;
+  const t = e.target; if (!t || !/^myw-in2?$/.test(t.id)) return;
   const a = t.value.split(/[,\s]+/).map((x) => parseFloat(x)).filter((x) => x > 0 && x < 1000);
   lsSet("wp:myw:" + UNIT, a.length ? JSON.stringify(a) : "null"); renderAll();
 });
@@ -2239,7 +2270,7 @@ function nextUp() {
     for (let d = 0; d < PROGRAM.days.length; d++) { const st = dayStatus(c, d); if (st.total && st.done < st.total) return { c, d }; }
   return null;
 }
-let tab = "program", cycle = 1, day = 0;
+let tab = "home", cycle = 1, day = 0;
 
 function renderCycles() {
   $("week-info").innerHTML = infoBtn("week", "How the weeks work");
@@ -2405,6 +2436,49 @@ function renderPanel() {
     <ol class="ex">${items}</ol>
     ${libraryBlock(w)}
     <div class="panel-foot">${prev}${next}</div>`;
+}
+
+/* ===== Home: what's next, this week, stats ===== */
+function weekStreak(logs) {
+  const wk0 = startOfWeek(Date.now()), has = (ws) => { const we = ws + 7 * 864e5; return logs.some((l) => l.at >= ws - 36e5 && l.at < we - 36e5); };
+  let n = 0, ws = wk0;
+  if (!has(ws)) { const p = new Date(ws); p.setDate(p.getDate() - 7); ws = p.getTime(); }
+  while (has(ws)) { n++; const p = new Date(ws); p.setDate(p.getDate() - 7); ws = p.getTime(); if (n > 520) break; }
+  return n;
+}
+function renderHome() {
+  const logs = collectLogs(), byDate = workoutsByDate(logs), wk0 = startOfWeek(Date.now()), n = nextUp();
+  let card;
+  if (S.active) {
+    const t = activeTally();
+    card = `<div class="hcard up"><span class="hk">In progress</span><strong>${esc(S.active.workout.name)}</strong><span class="muted">${t.done} of ${t.total} sets done</span><div class="hbar"><i style="width:${t.total ? Math.round((t.done / t.total) * 100) : 0}%"></i></div><button class="btn main" type="button" data-homego="mine">Continue workout</button></div>`;
+  } else if (n) {
+    const w = PROGRAM.days[n.d], st = dayStatus(n.c, n.d), started = st.done > 0;
+    card = `<div class="hcard up"><span class="hk">${started ? "Pick up where you left off" : "Up next"}</span><strong>${esc(w.name)}</strong><span class="muted">Week ${n.c}, day ${n.d + 1} · ${dayEx(n.c, n.d).length} exercises, ${st.total} sets</span>${started ? `<div class="hbar"><i style="width:${Math.round((st.done / st.total) * 100)}%"></i></div>` : ""}<button class="btn main" type="button" data-homego="${n.c}-${n.d}">${started ? "Continue workout" : "Start workout"}</button></div>`;
+  } else card = `<div class="hcard up"><strong>Program complete!</strong><span class="muted">All ${PROGRAM.cycles} weeks are done. Nice work.</span></div>`;
+  const todayK = dKey(Date.now());
+  const week = ["S", "M", "T", "W", "T", "F", "S"].map((nm, i) => { const t = new Date(wk0); t.setDate(t.getDate() + i); const k = dKey(t.getTime()), did = byDate.has(k); return `<div class="wd${did ? " did" : ""}${k === todayK ? " today" : ""}"><span aria-hidden="true">${nm}</span><i aria-hidden="true">${did ? "✓" : ""}</i><span class="sr">${t.toLocaleDateString(undefined, { weekday: "long" })}${did ? ", trained" : ""}</span></div>`; }).join("");
+  const wl = logs.filter((l) => l.at >= wk0 - 36e5);
+  let wkWorkouts = 0; for (const [k, v] of byDate) { const [y, m, d] = k.split("-").map(Number); if (new Date(y, m - 1, d).getTime() >= wk0 - 36e5) wkWorkouts += v.size; }
+  const lifted = wl.reduce((a, l) => a + (l.w || 0) * (l.r || 0), 0), streak = weekStreak(logs);
+  let weeksDone = 0; for (let c = 1; c <= PROGRAM.cycles; c++) if (cycleComplete(c)) weeksDone++;
+  const bests = Object.entries(S.sets).filter(([k, v]) => v && v.done && v.pr && k.startsWith("p-")).sort((a, b) => (b[1].at || 0) - (a[1].at || 0)).slice(0, 3).map(([k, v]) => { const [, c, d, e] = k.split("-").map(Number), ex = exAt(d, e, c); return ex ? `<li><b>${esc(ex.name)}</b><span>${ex.bodyweight ? "" : esc(String(v.w)) + " " + UNIT + " × "}${esc(String(v.r))}${v.at ? " · " + fmtDate(v.at) : ""}</span></li>` : ""; }).join("");
+  const nudge = STANDALONE && syncId && !lsGet("wp:sync-seen") ? `<div class="nudge"><span>Your workouts are backed up privately online. Save your link so a new phone can restore them.</span><button class="btn main" type="button" data-act="sync-copy">Save my link</button><button class="ghost" type="button" data-act="sync-ok">Got it</button></div>` : "";
+  $("view-home").innerHTML = `<div class="hhead"><h2 class="section-title">Home</h2><span class="muted">${new Date().toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" })}</span></div>
+    ${nudge}${card}
+    <div><h2 class="section-title">This week</h2><div class="hweek" role="img" aria-label="Days you trained this week">${week}</div></div>
+    <div class="stats"><div class="stat"><b>${wkWorkouts}</b><span>Workouts this week</span></div><div class="stat"><b>${wl.length}</b><span>Sets this week</span></div><div class="stat"><b>${fmt(lifted)}</b><span>${UNIT} lifted this week</span></div><div class="stat"><b>${streak}</b><span>${streak === 1 ? "Week" : "Weeks"} in a row</span></div></div>
+    <div class="hcard"><span class="hk">Program</span><strong>${weeksDone} of ${PROGRAM.cycles} weeks done</strong><div class="hbar"><i style="width:${Math.round((weeksDone / PROGRAM.cycles) * 100)}%"></i></div></div>
+    ${bests ? `<div><h2 class="section-title">Recent new bests</h2></div><ul class="history">${bests}</ul>` : ""}
+    <div class="hquick"><button class="hadd" type="button" data-homego="mine"><b aria-hidden="true">+</b><span>Start your own workout<small>${S.custom.length ? S.custom.length + " saved" : "Build one in a minute"}</small></span></button>${n ? `<button class="hadd" type="button" data-homego="lib"><b aria-hidden="true">+</b><span>Add an exercise<small>To ${esc(PROGRAM.days[n.d].name)}</small></span></button>` : ""}<button class="hadd" type="button" data-homego="program"><b aria-hidden="true">›</b><span>Browse the program<small>All ${PROGRAM.cycles} weeks</small></span></button></div>`;
+}
+function renderSettings() {
+  const rest = lsGet("wp:rest") || "auto", beep = lsGet("wp:beep") !== "0", mw = myWeights();
+  const rp = [["auto", "Auto"], ["60", "1 min"], ["90", "90 sec"], ["120", "2 min"], ["180", "3 min"], ["off", "Off"]].map(([v, l]) => `<button class="pill" type="button" data-optrest="${v}" aria-pressed="${rest === v}">${l}</button>`).join("");
+  $("settings-top").innerHTML = `<div class="opts" role="group" aria-label="Workout settings"><h3>Rest timer</h3><div class="seg">${rp}</div><div class="seg" style="margin-top:6px"><button class="pill" type="button" data-optbeep="1" aria-pressed="${beep}">Sound ${beep ? "on" : "off"}</button></div>
+    <h3>My weights (${UNIT})</h3><input type="text" id="myw-in2" inputmode="decimal" value="${mw ? esc(mw.join(", ")) : ""}" placeholder="Like 5, 10, 12.5, 15, 20" aria-label="The weights you own, in ${UNIT}">
+    <div class="seg" style="margin-top:6px"><button class="pill" type="button" data-mywpreset="light" aria-pressed="false">${UNIT === "kg" ? "2.5s up to 25" : "5s up to 50"}</button><button class="pill" type="button" data-mywpreset="fine" aria-pressed="false">${UNIT === "kg" ? "1s up to 25" : "2.5s up to 50"}</button><button class="pill" type="button" data-mywpreset="clear" aria-pressed="false">Reset</button></div>
+    <p class="muted">The + and − buttons jump along these. Leave it blank for a common set.</p></div>`;
 }
 /* ===== Exercise strip, info sheet, warm-up, options ===== */
 function stripBar(c, d) {
@@ -2831,12 +2905,14 @@ function renderFoot() {
   if (STANDALONE && !pendingRestore && !confirmReset) syncUi = syncId
     ? `<p class="muted">Backed up online automatically. Anyone with your sync link can see your workouts, so keep it private. Stored with Cloudflare; no account, no tracking.</p><div class="row-actions"><button class="btn main" type="button" data-act="sync-copy">Copy my sync link</button><button class="ghost" type="button" data-act="sync-off">Stop syncing</button><button class="ghost" type="button" data-act="sync-delete">Delete online copy</button></div>`
     : `<p class="muted">Online backup is off. Turn it on to keep a private copy so a new phone or a cleared browser can't lose your progress.</p><div class="row-actions"><button class="btn main" type="button" data-act="sync-on">Turn on sync</button></div>`;
-  box.innerHTML = nudge + `<details class="foot-more"${open ? " open" : ""}><summary>Settings and backup</summary>${units}${syncUi}<div class="row-actions">${a}</div></details>`;
+  box.innerHTML = nudge + `<details class="foot-more" open><summary>Settings and backup</summary>${units}${syncUi}<div class="row-actions">${a}</div></details>`;
 }
 
 /* ===== Render + events ===== */
 function renderTabs() {
   document.querySelectorAll(".tab").forEach((t) => { const sel = t.dataset.tab === tab; t.setAttribute("aria-selected", String(sel)); t.tabIndex = sel ? 0 : -1; });
+  $("view-home").hidden = tab !== "home";
+  $("view-settings").hidden = tab !== "settings";
   $("view-program").hidden = tab !== "program";
   $("view-progress").hidden = tab !== "progress";
   $("view-mine").hidden = tab !== "mine";
@@ -2846,7 +2922,7 @@ function renderAll() {
   const ae = document.activeElement;
   const fid = ae && ae.id;
   const sel = ae && typeof ae.selectionStart === "number" ? [ae.selectionStart, ae.selectionEnd] : null;
-  const ATTRS = ["lib", "libarea", "libsets", "librir", "info", "unit", "toggle", "day", "cycle", "step", "addset", "skip", "date", "ex", "act", "cal", "goto", "swap", "bump", "fin", "xinfo", "xtab", "warm", "opts", "jump", "optrest", "optbeep", "mywpreset", "effort"];
+  const ATTRS = ["lib", "libarea", "libsets", "librir", "info", "unit", "toggle", "day", "cycle", "step", "addset", "skip", "date", "ex", "act", "cal", "goto", "swap", "bump", "fin", "xinfo", "xtab", "warm", "opts", "jump", "optrest", "optbeep", "mywpreset", "effort", "homego"];
   const attr = ae && ae.dataset ? ATTRS.find((a) => ae.dataset[a] !== undefined) : null;
   const q = (sel) => { try { return document.querySelector(sel); } catch (e) { return null; } };
   const fsel = attr ? `[data-${attr}="${CSS.escape(ae.dataset[attr])}"]${ae.dataset.id ? `[data-id="${CSS.escape(ae.dataset.id)}"]` : ""}` : null;
@@ -2867,6 +2943,8 @@ function renderAllInner() {
   if (tab === "program") renderProgram();
   if (tab === "progress") renderProgress();
   if (tab === "mine") renderMine();
+  if (tab === "home") renderHome();
+  if (tab === "settings") renderSettings();
   renderFoot();
   Scene3D.mountAll(); Demo.mountAll();
 }
@@ -3010,6 +3088,15 @@ document.addEventListener("click", async (ev) => {
   if (d.tab) { if (editing) readEditor(); tab = d.tab; renderAll(); return; }
   if (d.demoOpen !== undefined) { const [, dd, ee] = d.demoOpen.split("-"); const k = `${dd}-${ee}`; openDemo = openDemo === k ? null : k; renderAll(); return; }
   if (d.tank) { showTank = !showTank; renderAll(); return; }
+  if (d.homego) {
+    if (d.homego === "mine") tab = "mine";
+    else if (d.homego === "lib") { const nx = nextUp(); if (nx) { cycle = nx.c; day = nx.d; } tab = "program"; libOpen = true; libPick = null; libMsg = ""; }
+    else if (d.homego === "program") tab = "program";
+    else { [cycle, day] = d.homego.split("-").map(Number); tab = "program"; }
+    renderAll(); window.scrollTo({ top: 0 });
+    if (tab === "program" && d.homego !== "program") setTimeout(() => document.getElementById(d.homego === "lib" ? "panel" : "panel")?.scrollIntoView({ block: "start" }), 30);
+    return;
+  }
   if (d.toggle) { toggle(d.toggle); return; }
   if (d.effort) { const [k, tg] = d.effort.split("|"), v = entryFor(k); const raw = String(v.t ?? "").trim(); if (raw === "") v.t = tg === "" ? "2" : tg; else { const cv = parseInt(raw, 10); v.t = cv >= 3 ? "" : String(cv + 1); } if (v.done) v.u = Date.now(); if (k.startsWith("a-") && S.active && v.done) S.active.u = v.u; touch(); renderAll(); return; }
   if (d.xinfo !== undefined) { xinfo = xinfo === d.xinfo ? null : d.xinfo; renderAll(); return; }

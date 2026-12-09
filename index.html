@@ -18,11 +18,11 @@
 
 /* Layout: one narrow phone column. Three tabs (Program, Progress, My workouts); the program tab is a week picker, a day strip, then the day's exercises with loggable sets. */
 :root {
-  --bg: #f7f5fb;
+  --bg: color-mix(in oklab, var(--accent) 5%, #fbfbfc);
   --surface: #ffffff;
   --fg: #1d1729;
   --muted: #5a5270;
-  --line: #e4dff0;
+  --line: color-mix(in oklab, var(--accent) 12%, #e6e6eb);
   --accent: #6d3fd1;
   --accent-ink: var(--accent);
   --accent-soft: #ece4fc;
@@ -31,18 +31,21 @@
   --danger: #c4314b;
   --line-strong: #8f88a3;
   --done-soft: #def3e9;
+  --best: #f2b134; --best-ink: #8a5500; --best-soft: #fdf1d6;
   --font-display: "Bricolage Grotesque", "Avenir Next", system-ui, sans-serif;
   --font-body: "Figtree", system-ui, -apple-system, "Segoe UI", sans-serif;
 }
 @media (prefers-color-scheme: dark) {
   :root:not([data-theme="light"]) {
-    --bg: #14111b; --surface: #1e1a28; --fg: #efeaf8; --muted: #b8b2cc; --line: #2f2940;
+    --bg: color-mix(in oklab, var(--accent) 7%, #111115); --surface: color-mix(in oklab, var(--accent) 9%, #1b1b21); --fg: #efeaf8; --muted: #b8b2cc; --line: color-mix(in oklab, var(--accent) 20%, #2a2a31);
+    --best: #ffc95a; --best-ink: #ffd27a; --best-soft: #3b2f14;
     --accent: #a985ff; --accent-soft: #2d2442; --on-accent: #160f24; --done: #5fd39f; --done-soft: #183427; --danger: #ff7a8c; --line-strong: #8a82a3;
     color-scheme: dark;
   }
 }
 :root[data-theme="dark"] {
-  --bg: #14111b; --surface: #1e1a28; --fg: #efeaf8; --muted: #b8b2cc; --line: #2f2940;
+  --bg: color-mix(in oklab, var(--accent) 7%, #111115); --surface: color-mix(in oklab, var(--accent) 9%, #1b1b21); --fg: #efeaf8; --muted: #b8b2cc; --line: color-mix(in oklab, var(--accent) 20%, #2a2a31);
+  --best: #ffc95a; --best-ink: #ffd27a; --best-soft: #3b2f14;
   --accent: #a985ff; --accent-soft: #2d2442; --on-accent: #160f24; --done: #5fd39f; --done-soft: #183427; --danger: #ff7a8c; --line-strong: #8a82a3;
   color-scheme: dark;
 }
@@ -516,6 +519,68 @@ canvas:focus-visible, summary:focus-visible, .view:focus-visible { outline: 2px 
   .bm3d-wrap { width: 260px; }
 }
 .restbar .ghost, .restbar b, .restbar .rt-label { white-space: nowrap; }
+/* ===== v29: bottom tabs on phones, steppers, new bests, swap, finish stats ===== */
+.tab-ic { display: none; width: 22px; height: 22px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
+@media (max-width: 699px) {
+  .tabs { position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; border-radius: 0; border-width: 1px 0 0; gap: 0;
+    padding: 4px max(8px, env(safe-area-inset-left)) calc(4px + env(safe-area-inset-bottom)) max(8px, env(safe-area-inset-right));
+    background: color-mix(in srgb, var(--surface) 94%, transparent); -webkit-backdrop-filter: blur(14px); backdrop-filter: blur(14px); }
+  .tab { display: flex; flex-direction: column; align-items: center; gap: 3px; font-size: 12px; padding: 6px 2px 4px; min-height: 56px; }
+  .tab-ic { display: block; width: 52px; height: 30px; padding: 4px 15px; border-radius: 15px; transition: background-color .15s ease; }
+  .tab[aria-selected="true"] { background: none; color: var(--accent-ink); }
+  .tab[aria-selected="true"] .tab-ic { background: var(--accent); color: var(--on-accent); }
+  .wrap { padding-bottom: calc(88px + env(safe-area-inset-bottom)); }
+  .restbar { bottom: calc(76px + env(safe-area-inset-bottom)); }
+  .cele-card { bottom: calc(80px + env(safe-area-inset-bottom)); }
+  body.returning .sub { display: none; }
+  body.returning header { gap: 0; }
+  body.returning h1 { font-size: 1.6rem; }
+}
+/* +/- buttons around the current set's boxes */
+.stepper { display: inline-flex; align-items: center; gap: 4px; }
+.bump { font: inherit; font-size: 1.25rem; font-weight: 700; line-height: 1; width: 40px; height: 44px; flex: none; border-radius: 12px; border: 1.5px solid var(--line); background: var(--surface); color: var(--accent-ink); cursor: pointer; touch-action: manipulation; }
+.bump:active { background: var(--accent-soft); }
+.set.cur { border-color: color-mix(in oklab, var(--accent) 45%, var(--line)); }
+.set.cur .set-inputs { flex-wrap: wrap; row-gap: 8px; }
+/* New best */
+.prchip { display: inline-flex; align-items: center; gap: 4px; align-self: flex-start; font-size: 0.8rem; font-weight: 700; padding: 2px 9px 2px 7px; border-radius: 999px; background: var(--best-soft); color: var(--best-ink); }
+.prchip::before { content: ""; width: 8px; height: 8px; border-radius: 50%; background: var(--best); box-shadow: 0 0 0 2px color-mix(in srgb, var(--best) 35%, transparent); }
+/* Finish card numbers */
+.cele-stats { display: flex; gap: 18px; margin: 8px 0 0; padding: 0; }
+.cele-stats div { display: flex; flex-direction: column-reverse; gap: 0; flex: none; }
+.cele-stats dd { margin: 0; font-family: var(--font-display); font-weight: 800; font-size: 1.35rem; line-height: 1.1; font-variant-numeric: tabular-nums; color: var(--fg); }
+.cele-stats dt { font-size: 0.8rem; color: var(--muted); }
+.cele-stats .best dd { color: var(--best-ink); }
+.cele-card .tro { stroke: var(--best); }
+/* Swap picker */
+.swap { margin: 10px 0 4px; padding: 12px; border-radius: 14px; background: var(--accent-soft); display: flex; flex-direction: column; gap: 8px; }
+.swap-h { margin: 0; font-size: 0.95rem; }
+.swap .lib-list { max-height: none; }
+.swap .lib-item { background: var(--surface); }
+/* v29 review fixes */
+.cheer { padding: 10px 16px 0; }
+.bump, .addset { border-color: var(--line-strong); }
+.addset-wide { width: 100%; margin-top: 4px; }
+.ex-actions { flex-wrap: wrap; gap: 4px 6px; }
+.ex-actions .ghost { font-size: 14px; }
+.set.cur .set-inputs { display: grid; grid-template-columns: minmax(0, 260px); gap: 8px; }
+.stepper { display: grid; grid-template-columns: 44px minmax(0, 1fr) 44px; gap: 4px; align-items: center; min-width: 0; }
+.stepper .field { min-width: 0; display: flex; align-items: center; gap: 4px; font-size: 0.85rem; }
+.stepper .field input { width: 100%; min-width: 0; text-align: center; }
+.stepper .field { justify-content: center; }
+.swap-top { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.swap-top .ghost { flex: none; }
+.swap > .btn { align-self: flex-start; }
+.view:focus-visible { outline: none; }
+@media (max-width: 699px) {
+  html { scroll-padding-bottom: calc(84px + env(safe-area-inset-bottom)); }
+  html:has(.restbar:not([hidden])) { scroll-padding-bottom: calc(150px + env(safe-area-inset-bottom)); }
+  body:has(.restbar:not([hidden])) .wrap { padding-bottom: calc(150px + env(safe-area-inset-bottom)); }
+  .tab { font-size: 13px; }
+}
+@media (min-width: 900px) {
+  .restbar { left: auto; right: 24px; transform: none; }
+}
 </style>
 </head>
 <body>
@@ -527,9 +592,9 @@ canvas:focus-visible, summary:focus-visible, .view:focus-visible { outline: 2px 
   <p class="savewarn" id="savewarn" role="status" hidden></p>
 
   <nav class="tabs" role="tablist" aria-label="Sections">
-    <button class="tab" type="button" role="tab" id="tab-program" data-tab="program" aria-controls="view-program">Program</button>
-    <button class="tab" type="button" role="tab" id="tab-progress" data-tab="progress" aria-controls="view-progress">Progress</button>
-    <button class="tab" type="button" role="tab" id="tab-mine" data-tab="mine" aria-controls="view-mine">My workouts</button>
+    <button class="tab" type="button" role="tab" id="tab-program" data-tab="program" aria-controls="view-program"><svg class="tab-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8v8M18 8v8M3 10v4M21 10v4M6 12h12"/></svg><span>Program</span></button>
+    <button class="tab" type="button" role="tab" id="tab-progress" data-tab="progress" aria-controls="view-progress"><svg class="tab-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h16M8 15l4-4 3 3 5-6"/></svg><span>Progress</span></button>
+    <button class="tab" type="button" role="tab" id="tab-mine" data-tab="mine" aria-controls="view-mine"><svg class="tab-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6.5h11M9 12h11M9 17.5h7M4.5 6.5h.01M4.5 12h.01M4.5 17.5h.01"/></svg><span>My workouts</span></button>
   </nav>
 
   <section class="view" id="view-program" role="tabpanel" tabindex="0" aria-labelledby="tab-program">
@@ -1193,146 +1258,338 @@ const Scene3D = (() => {
   return { mountAll, burst, ready: () => !!T && !failed, warm: () => { if (!calm()) load(); }, load, col: (c) => col(c), prep: (r) => prep(r), lum: (v) => lum(v) };
 })();
 
-/* ===== "Show me": a plain mannequin that acts out an exercise =====
-   Joints are solved by hand (angles and two-bone IK) so the limbs always connect.
+/* ===== "Show me": a jointed mannequin that acts out an exercise =====
+   The body is a small rig: pelvis, a two-part spine (belly and chest), neck and head,
+   shoulders, arms with hands, legs with feet. Joint positions are solved by hand
+   (angles plus two-bone IK), so limbs always meet at the joints and feet stay planted.
    Needs three.js through Scene3D; if 3D isn't available the button is simply not offered. */
 const Demo = (() => {
-  const L = { thigh: 0.43, shin: 0.43, torso: 0.52, ua: 0.30, fa: 0.27 };
+  const L = { thigh: 0.43, shin: 0.42, abd: 0.25, chest: 0.27, ua: 0.29, fa: 0.25, hand: 0.07, neck: 0.07 };
+  const SH_W = 0.2, HIP_W = 0.09, FOOT = 0.075, STAND_Y = FOOT + L.thigh + L.shin;
+  const R = { thigh: [0.085, 0.06], shin: [0.058, 0.042], ua: [0.056, 0.046], fa: [0.046, 0.036], neck: 0.048 };
   const rad = (d) => (d * Math.PI) / 180;
-  const dir = (a) => [Math.sin(a), -Math.cos(a)];
+  const dir = (a) => [Math.sin(a), -Math.cos(a)]; // angle from straight down; + turns toward the front (+x)
   const add = (p, q) => [p[0] + q[0], p[1] + q[1]];
+  const sub = (p, q) => [p[0] - q[0], p[1] - q[1]];
   const sc = (v, k) => [v[0] * k, v[1] * k];
   const mix = (a, b, s) => a + (b - a) * s;
   const ease = (x) => x * x * (3 - 2 * x);
   const CYCLE = 4.4;
+  // Lift in about 1.5 s, pause, lower for about 2.5 s.
   const shape = (t) => { const u = t / CYCLE; return u < 0.34 ? ease(u / 0.34) : u < 0.44 ? 1 : ease(1 - (u - 0.44) / 0.56); };
 
   function ik(A, B, l1, l2, pick) {
     const dx = B[0] - A[0], dy = B[1] - A[1];
-    const d = Math.min(Math.hypot(dx, dy), l1 + l2 - 1e-4) || 1e-4;
+    const d = Math.max(1e-4, Math.min(Math.hypot(dx, dy), l1 + l2 - 1e-4));
     const a = (l1 * l1 - l2 * l2 + d * d) / (2 * d), h = Math.sqrt(Math.max(0, l1 * l1 - a * a));
-    const ux = dx / d, uy = dy / d, mx = A[0] + ux * a, my = A[1] + uy * a;
+    const n = Math.hypot(dx, dy) || 1e-4, ux = dx / n, uy = dy / n, mx = A[0] + ux * a, my = A[1] + uy * a;
     const c1 = [mx - uy * h, my + ux * h], c2 = [mx + uy * h, my - ux * h];
     const better = { fwd: (p, q) => p[0] >= q[0], back: (p, q) => p[0] <= q[0], up: (p, q) => p[1] >= q[1], low: (p, q) => p[1] <= q[1] }[pick || "fwd"];
     return better(c1, c2) ? c1 : c2;
   }
-  const FOOT = 0.05, STAND_Y = FOOT + L.thigh + L.shin;
-  const standing = { P: [0, STAND_Y], phi: 0, ankles: [[0, FOOT], [0, FOOT]], knee: ["fwd", "fwd"] };
-  const hang = { a: 0, b: 0 };
-  const FAMILIES = {
-    curl: { hot: "arms", cam: [0.05, 0.93, 1.0], front: false, def: (s) => ({ ...standing, arms: { a: rad(6), b: rad(mix(2, 148, s)) } }) },
-    ohp: { hot: "arms", cam: [0.05, 1.0, 1.12], def: (s) => ({ ...standing, arms: { a: rad(mix(28, 168, s)), b: rad(mix(165, 176, s)) } }) },
-    ohtri: { hot: "arms", cam: [0.05, 1.0, 1.12], def: (s) => ({ ...standing, arms: { a: rad(172), b: rad(mix(-12, 174, s)) } }) },
-    shrug: { hot: "torso", cam: [0.05, 0.93, 1.0], def: (s) => ({ ...standing, lift: 0.06 * s, arms: hang }) },
-    lateral: { hot: "arms", cam: [0, 0.93, 1.0], front: true, def: (s) => ({ ...standing, arms: { a: rad(mix(6, 88, s)), b: rad(mix(6, 88, s)) } }) },
-    squat: { hot: "legs", cam: [0.05, 0.9, 1.0], def: (s) => ({ P: [mix(0, -0.22, s), mix(STAND_Y, 0.5, s)], phi: rad(mix(0, 40, s)), ankles: [[0, FOOT], [0, FOOT]], knee: ["fwd", "fwd"], arms: { a: rad(36), b: rad(146) } }) },
-    lunge: { hot: "legs", cam: [0, 0.9, 1.0], def: (s) => ({ P: [0, mix(0.76, 0.42, s)], phi: 0, ankles: [[0.4, FOOT], [-0.4, FOOT + 0.07]], knee: ["fwd", "low"], arms: hang }) },
-    hinge: { hot: "legs", cam: [0.05, 0.85, 0.95], def: (s) => ({ P: [mix(0, -0.28, s), mix(STAND_Y, 0.79, s)], phi: rad(mix(0, 78, s)), ankles: [[0, FOOT], [0, FOOT]], knee: ["fwd", "fwd"], arms: hang }) },
-    row: { hot: "torso", cam: [0.05, 0.85, 0.95], def: (s) => ({ P: [-0.28, 0.8], phi: rad(70), ankles: [[0, FOOT], [0, FOOT]], knee: ["fwd", "fwd"], arms: { a: rad(mix(0, -95, s)), b: rad(mix(0, -6, s)) } }) },
-    lying: { hot: "arms", cam: [0.2, 0.6, 0.85], bench: true, def: (s) => ({ P: [0, 0.5], phi: rad(90), ankles: [[-0.42, FOOT], [-0.42, FOOT]], knee: ["up", "up"], arms: { a: rad(mix(285, 180, s)), b: rad(180) } }) },
-    floor: { hot: "arms", cam: [0.2, 0.5, 0.85], def: (s) => ({ P: [0, 0.17], phi: rad(90), ankles: [[-0.42, FOOT], [-0.42, FOOT]], knee: ["up", "up"], arms: { a: rad(mix(255, 180, s)), b: rad(180) } }) },
-    pushup: { hot: "arms", cam: [0.72, 0.5, 0.9], def: (s) => {
-      const g = rad(mix(22, 5, s)), c = [Math.cos(g), Math.sin(g)], T = [0, 0.05];
-      return { P: add(T, sc(c, L.thigh + L.shin)), phi: rad(90) - g, ankles: [T, T], knee: ["fwd", "fwd"], foot: [0.03, -0.06], armsIk: { hand: [1.3, 0.03], pick: "back" } };
+  const stand = (x) => ({ P: [0, STAND_Y], phi: 0, ankles: [[0, FOOT], [0, FOOT]], knee: ["fwd", "fwd"], arms: { a: 0, b: 0, psi: 0.14 }, ...x });
+  const deg = (o) => { const r = {}; for (const k in o) r[k] = typeof o[k] === "number" ? rad(o[k]) : o[k]; return r; };
+  // Each family: def(s) gives the pose at s (0 = start, 1 = the working end of the rep).
+  // Angles are in degrees from straight down. Supine moves lie with the head toward -x.
+  const SUP = -90;
+  const F = {
+    curl: { hot: ["arms"], cam: [0.05, 0.95, 1.0], def: (s) => stand({ arms: deg({ a: 6, b: mix(4, 142, s), psi: 12 }) }) },
+    ohp: { hot: ["shoulders", "arms"], cam: [0.05, 1.02, 1.12], def: (s) => stand({ arms: deg({ a: mix(32, 170, s), b: mix(168, 178, s) }) }) },
+    ohtri: { hot: ["arms"], cam: [0.05, 1.02, 1.12], def: (s) => stand({ arms: deg({ a: 190, b: mix(-30, -174, s), psi: -19 }), bells: 1 }) },
+    shrug: { grip: "neutral", hot: ["shoulders"], cam: [0.05, 0.95, 1.0], def: (s) => stand({ lift: 0.055 * s }) },
+    lateral: { grip: "neutral", hot: ["shoulders"], front: true, handZ: 0.05, cam: [0, 0.95, 1.0, 0.35, 0.12], def: (s) => stand({ arms: deg({ a: mix(10, 86, s), b: mix(8, 82, s) }) }) },
+    upright: { hot: ["shoulders"], front: true, handZ: 0.16, cam: [0, 0.95, 1.0, 0.35, 0.12], def: (s) => stand({ arms: deg({ a: mix(10, 78, s), b: mix(4, -50, s) }) }) },
+    frontraise: { hot: ["shoulders"], cam: [0.1, 0.95, 1.0], def: (s) => stand({ arms: deg({ a: mix(4, 90, s), b: mix(4, 92, s), psi: mix(12, 6, s) }) }) },
+    squat: { hot: ["legs", "pelvis"], cam: [0.0, 0.9, 1.0], def: (s) => stand({ P: [mix(0, -0.21, s), mix(STAND_Y, 0.52, s)], phi: rad(mix(0, 38, s)), armsRel: true, arms: deg({ a: 26, b: 162, psi: -19 }), bells: 1 }) },
+    lunge: { grip: "neutral", hot: ["legs", "pelvis"], cam: [0, 0.9, 1.0], def: (s) => stand({ P: [mix(0.0, -0.02, s), mix(0.8, 0.56, s)], ankles: [[0.32, FOOT], [-0.34, FOOT + 0.07]], knee: ["fwd", "low"], toe: [null, [0.1, -0.12]] }) },
+    stepup: { grip: "neutral", hot: ["legs", "pelvis"], cam: [0.2, 0.98, 1.08], blocks: [[0.4, 0.1, 0.42, 0.2, 0, 0.5]], def: (s) => {
+      const s2 = Math.max(0, (s - 0.5) / 0.5);
+      return stand({ P: [mix(0.02, 0.38, s), mix(0.9, 0.2 + STAND_Y, s)], ankles: [[0.4, 0.2 + FOOT], [mix(-0.05, 0.38, s2), FOOT + 0.2 * s2 + 0.26 * Math.sin(Math.PI * s2)]] });
     } },
+    calf: { grip: "neutral", hot: ["calves"], cam: [0.05, 0.95, 1.0], def: (s) => stand({ P: [0, STAND_Y + 0.07 * s], ankles: [[0, FOOT + 0.07 * s], [0, FOOT + 0.07 * s]], toe: [[0.13, -0.045 - 0.07 * s], [0.13, -0.045 - 0.07 * s]] }) },
+    hinge: { grip: "neutral", hot: ["legs", "pelvis", "abd"], cam: [0.05, 0.88, 0.98], def: (s) => stand({ P: [mix(0, -0.2, s), mix(STAND_Y, 0.87, s)], phi: rad(mix(0, 60, s)), arms: deg({ a: mix(0, -22, s), b: mix(0, -22, s), psi: 8 }) }) },
+    row: { grip: "neutral", hot: ["chest", "arms"], cam: [0.05, 0.88, 0.98], def: (s) => stand({ P: [-0.2, 0.86], phi: rad(55), arms: deg({ a: mix(0, -80, s), b: mix(0, -4, s) }) }) },
+    kickback: { grip: "neutral", hot: ["arms"], cam: [0.05, 0.88, 0.98], def: (s) => stand({ P: [-0.2, 0.86], phi: rad(55), arms: deg({ a: -68, b: mix(0, -74, s) }) }) },
+    reardelt: { grip: "neutral", hot: ["shoulders", "chest"], cam: [0.05, 0.85, 0.98, 0.15, 0.25], def: (s) => stand({ P: [-0.2, 0.86], phi: rad(55), arms: deg({ a: 0, b: 0, psi: mix(4, 78, s), bend: 14 }) }) },
+    lying: { hot: ["chest", "arms"], cam: [-0.2, 0.62, 0.85], bench: true, def: (s) => ({ P: [0.02, 0.53], phi: rad(SUP), ankles: [[0.47, FOOT], [0.47, FOOT]], knee: ["up", "up"], arms: deg({ a: mix(72, 180, s), b: 180 }) }) },
+    floor: { hot: ["chest", "arms"], cam: [-0.2, 0.5, 0.85], def: (s) => ({ P: [0.02, 0.14], phi: rad(SUP), ankles: [[0.47, FOOT], [0.47, FOOT]], knee: ["up", "up"], arms: deg({ a: mix(97, 180, s), b: 180 }) }) },
+    fly: { grip: "neutral", hot: ["chest"], cam: [-0.2, 0.58, 0.8, 0.25, 0.45], bench: true, def: (s) => ({ P: [0.02, 0.53], phi: rad(SUP), ankles: [[0.47, FOOT], [0.47, FOOT]], knee: ["up", "up"], arms: deg({ a: 180, b: 180, psi: mix(76, 4, s), bend: 14 }) }) },
+    pullover: { hot: ["chest", "arms"], cam: [-0.3, 0.62, 0.95], bench: true, def: (s) => ({ P: [0.02, 0.53], phi: rad(SUP), ankles: [[0.47, FOOT], [0.47, FOOT]], knee: ["up", "up"], arms: deg({ a: mix(-118, -178, s), b: mix(-122, -180, s), psi: -19 }), bells: 1 }) },
+    lyingtri: { hot: ["arms"], cam: [-0.2, 0.62, 0.85], bench: true, def: (s) => ({ P: [0.02, 0.53], phi: rad(SUP), ankles: [[0.47, FOOT], [0.47, FOOT]], knee: ["up", "up"], arms: deg({ a: -166, b: mix(-82, -172, s) }) }) },
+    yraise: { hot: ["shoulders", "chest"], cam: [0.0, 0.8, 0.98, 0.75, 0.2], incline: 50, def: (s) => ({ P: [-0.14, 0.66], phi: rad(50), ankles: [[-0.52, FOOT], [-0.52, FOOT]], knee: ["fwd", "fwd"], armsRel: true, arms: deg({ a: mix(52, 175, s), b: mix(54, 177, s), psi: 24 }) }) },
+    crunch: { hot: ["abd"], cam: [0.0, 0.42, 0.75], def: (s) => ({ bells: 0, P: [0, 0.135], phi: rad(mix(SUP, -86, s)), curl: rad(mix(0, 22, s)), ankles: [[0.47, FOOT], [0.47, FOOT]], knee: ["up", "up"], armsRel: true, arms: deg({ a: 8, b: 8 }) }) },
+    legraise: { hot: ["abd", "legs"], cam: [0.15, 0.45, 0.85], def: (s) => { const th = rad(mix(22, 82, s)), P = [0, 0.135]; const A = add(P, [Math.cos(th) * (L.thigh + L.shin - 0.002), Math.sin(th) * (L.thigh + L.shin - 0.002)]); return { P, phi: rad(SUP), ankles: [A, A], knee: ["up", "up"], toe: [[0.04 * Math.cos(th) - 0.12 * Math.sin(th), 0.12 * Math.cos(th)], [0.04 * Math.cos(th) - 0.12 * Math.sin(th), 0.12 * Math.cos(th)]], arms: deg({ a: 92, b: 92 }), bells: 0 }; } },
+    bridge: { hot: ["pelvis", "legs"], cam: [0.0, 0.42, 0.8], def: (s) => { const phi = rad(mix(SUP, -112, s)), S = [-0.47, 0.135]; const P = sub(S, sc([Math.sin(phi), Math.cos(phi)], L.abd + L.chest)); return { P, phi, headPhi: rad(SUP), ankles: [[0.43, FOOT], [0.43, FOOT]], knee: ["up", "up"], arms: deg({ a: 92, b: 92 }), bells: 0 }; } },
+    sidebend: { grip: "neutral", hot: ["abd"], front: true, cam: [0, 0.95, 1.0, 0.35, 0.12], def: (s) => stand({ phi: rad(mix(18, -10, s)), arms: deg({ a: 14, b: 14 }), arms2: deg({ a: 38, b: -52, rel: true }), bells: [1, 0] }) },
+    pushup: { hot: ["chest", "arms"], cam: [0.72, 0.5, 0.9], def: (s) => {
+      const g = rad(mix(23, 12, s)), c = [Math.cos(g), Math.sin(g)], T = [0, FOOT];
+      return { P: add(T, sc(c, L.thigh + L.shin)), phi: rad(90) - g, ankles: [T, T], knee: ["fwd", "fwd"], toe: [[0.03, -0.04], [0.03, -0.04]], armsIk: { hand: [1.33, 0.06], pick: "back" }, bells: 0 };
+    } },
+    inclinepush: { hot: ["chest", "arms"], cam: [0.62, 0.62, 0.9], blocks: [[1.22, 0.22, 0.32, 0.44, 0, 0.7]], def: (s) => {
+      const g = rad(mix(40, 30, s)), c = [Math.cos(g), Math.sin(g)], T = [0, FOOT];
+      return { P: add(T, sc(c, L.thigh + L.shin)), phi: rad(90) - g, ankles: [T, T], knee: ["fwd", "fwd"], toe: [[0.03, -0.04], [0.03, -0.04]], armsIk: { hand: [1.2, 0.5], pick: "back" }, bells: 0 };
+    } },
+    row1: { grip: "neutral", hot: ["chest", "arms"], cam: [0.15, 0.85, 0.98], blocks: [[0.58, 0.3, 0.22, 0.6, 0, 0.7]], def: (s) => stand({ P: [-0.2, 0.86], phi: rad(55), ankles: [[0.05, FOOT], [-0.3, FOOT]], knee: ["fwd", "fwd"], arms: deg({ a: mix(0, -80, s), b: mix(0, -4, s) }), arms2: deg({ a: 34, b: 30 }), bells: [1, 0] }) },
   };
   const CUES = {
     curl: "Keep your elbows by your sides. Curl up, then lower for a slow count of three.",
     ohp: "Start with the weights at your shoulders. Press straight up, then lower slowly.",
-    ohtri: "Keep your upper arms still. Straighten your arms overhead, then lower behind your head.",
+    ohtri: "Keep your upper arms still by your ears. Straighten your arms, then lower behind your head.",
     shrug: "Lift your shoulders toward your ears, pause, then lower.",
     lateral: "Raise the weights out to the sides up to shoulder height, then lower slowly.",
+    upright: "Pull the weights up along your body, elbows leading, to chest height. Lower slowly.",
+    frontraise: "Raise the weights in front of you to shoulder height, then lower slowly.",
     squat: "Hold one weight at your chest. Sit back and down with your knees over your toes, then stand.",
     lunge: "Step one foot back. Lower straight down, then press up through the front foot.",
+    stepup: "Put one foot on the step. Push through that foot to stand up tall, then step back down.",
+    calf: "Rise up onto the balls of your feet, pause at the top, then lower your heels slowly.",
     hinge: "Push your hips back and keep your back flat. The weights slide down your legs, then stand tall.",
     row: "Hinge forward with a flat back. Pull your elbows back, then lower slowly.",
+    kickback: "Hinge forward and keep your upper arm still. Straighten your arm back, then bend it again.",
+    reardelt: "Hinge forward with a soft bend in your elbows. Open your arms out to the sides, then lower.",
     lying: "Lie back and press the weights straight up over your chest, then lower slowly.",
     floor: "Lie on the floor and press the weights straight up, then lower until your elbows touch down.",
+    fly: "Lie back with a soft bend in your elbows. Open your arms wide, then bring the weights together over your chest.",
+    pullover: "Hold one weight over your chest. Lower it back behind your head with long arms, then pull it back over.",
+    lyingtri: "Keep your upper arms pointing up. Bend at the elbows to lower the weights by your head, then straighten.",
+    yraise: "Lie chest-down on an incline. Raise your arms up and out in a Y, thumbs up, then lower slowly.",
+    crunch: "Lie on your back, knees bent. Curl your shoulders up off the floor, then lower slowly.",
+    legraise: "Lie on your back. Raise your legs up together, then lower them slowly without arching your back.",
+    bridge: "Lie on your back, feet flat. Squeeze your glutes to lift your hips, pause, then lower.",
+    sidebend: "Hold one weight at your side. Lean toward it, then use your side muscles to come back up straight.",
     pushup: "Keep your body in one straight line. Lower your chest, then push the floor away.",
+    inclinepush: "Hands on a sturdy bench or counter. Keep your body straight, lower your chest to it, then push away.",
+    row1: "Rest one hand on a bench or chair. Pull the weight up toward your hip, then lower slowly. Switch sides.",
   };
   // Which demo (if any) fits an exercise name. Only moves that are drawn correctly are offered.
   function kindFor(name) {
-    const n = String(name || "").toLowerCase(), k = typeof Poses !== "undefined" ? Poses.kind(n) : "db";
-    if (k === "curl") return /wrist|hammer.*cross/.test(n) ? null : "curl";
-    if (k === "ohp") return /arnold|z press/.test(n) ? null : "ohp";
-    if (k === "ohtri") return /overhead|extension/.test(n) && !/lying|skull/.test(n) ? "ohtri" : null;
-    if (k === "lateral") return /lateral|side raise/.test(n) ? "lateral" : null;
-    if (k === "shrug") return /shrug/.test(n) ? "shrug" : null;
-    if (k === "squat") return /squat/.test(n) ? "squat" : null;
-    if (k === "lunge") return /split squat|lunge/.test(n) && !/step/.test(n) ? "lunge" : null;
-    if (k === "hinge") return /deadlift|rdl|good morning/.test(n) ? "hinge" : null;
-    if (k === "row") return /upright|renegade|inverted|seal/.test(n) ? null : "row";
-    if (k === "lying") return /bench|chest press|incline|squeeze/.test(n) ? "lying" : null;
-    if (k === "floor") return "floor";
-    if (k === "pushup") return /push-up|pushup/.test(n) ? "pushup" : null;
+    const n = String(name || "").toLowerCase();
+    if (/wrist|farmer|carry|clean|snatch|swing|thruster|woodchop|get-up|getup|renegade|man maker|burpee|walk|jefferson|cable|machine|barbell|smith|skater|single leg (box )?squat|box squat|single leg.*(rdl|deadlift)|seated good morning|bulgarian|hip thrust|jump|kelso|overhead shrug|helms|chest-supported.*(row|lateral|rear)|chest supported.*(row|lateral|rear)|side-lying|lying.*(rear|lateral)|incline.*(rear|front raise|curl)|facing-up|lean-in|super rom|spider|concentration|lying.*curl/.test(n)) return null;
+    if (/hip thrust|glute bridge|bridge|frog pump/.test(n)) return "bridge";
+    if (/reverse crunch|leg raise|knee raise|flutter|scissor/.test(n)) return /hanging/.test(n) ? null : "legraise";
+    if (/crunch|sit-up|situp/.test(n)) return "crunch";
+    if (/side bend/.test(n)) return "sidebend";
+    if (/push-up|pushup|press-up/.test(n)) return /incline|knee/.test(n) ? "inclinepush" : /decline/.test(n) ? null : "pushup";
+    if (/calf/.test(n)) return /seated/.test(n) ? null : "calf";
+    if (/pullover/.test(n)) return "pullover";
+    if (/lying.*triceps|skull/.test(n)) return "lyingtri";
+    if (/kickback/.test(n)) return "kickback";
+    if (/overhead.*triceps|triceps.*overhead|triceps extension/.test(n)) return "ohtri";
+    if (/rear delt|reverse fly/.test(n)) return "reardelt";
+    if (/\bfly\b|flye/.test(n)) return /incline|decline|floor/.test(n) ? null : "fly";
+    if (/[yt]-raise|y raise/.test(n)) return "yraise";
+    if (/upright row/.test(n)) return "upright";
+    if (/front raise/.test(n)) return "frontraise";
+    if (/lateral raise|side raise/.test(n)) return "lateral";
+    if (/shrug/.test(n)) return "shrug";
+    if (/floor press/.test(n)) return "floor";
+    if (/bench press|chest press|squeeze press/.test(n)) return /incline|decline/.test(n) ? null : "lying";
+    if (/overhead press|shoulder press|military press/.test(n)) return "ohp";
+    if (/\brow\b/.test(n)) return /inverted|seal|seated/.test(n) ? null : /single|one|tripod|1-arm/.test(n) ? "row1" : "row";
+    if (/deadlift|rdl|good morning/.test(n)) return "hinge";
+    if (/step-up|step up/.test(n)) return "stepup";
+    if (/split squat|lunge/.test(n)) return /lateral|curtsy|side/.test(n) ? null : "lunge";
+    if (/squat/.test(n)) return /cossack|pistol|jump/.test(n) ? null : "squat";
+    if (/curl/.test(n)) return /leg curl|nordic|zottman|reverse/.test(n) ? null : "curl";
     return null;
   }
 
+  /* ---------- Solve one frame into 3D joint positions ---------- */
   function frame(kind, s) {
-    const F = FAMILIES[kind], p = F.def(s), up = [Math.sin(p.phi), Math.cos(p.phi)], fwd = [Math.cos(p.phi), -Math.sin(p.phi)];
-    const hip = p.P, sh = add(add(hip, sc(up, L.torso)), [0, p.lift || 0]);
-    const head = add(sh, sc(up, 0.21)), nose = add(head, sc(fwd, 0.1));
-    const legs = [0, 1].map((i) => { const ankle = p.ankles[i]; return { ankle, knee: ik(hip, ankle, L.thigh, L.shin, p.knee[i]), toe: add(ankle, p.foot || [0.12, -0.03]) }; });
-    let arms;
-    if (p.armsIk) { const el = ik(sh, p.armsIk.hand, L.ua, L.fa, p.armsIk.pick); arms = [{ elbow: el, hand: p.armsIk.hand }, { elbow: el, hand: p.armsIk.hand }]; }
-    else {
-      const mk = (m) => { const e = add(sh, sc(dir(p.arms.a * m), L.ua)); return { elbow: e, hand: add(e, sc(dir(p.arms.b * m), L.fa)) }; };
-      arms = F.front ? [mk(1), mk(-1)] : [mk(1), mk(1)];
-    }
-    return { hip, sh, head, nose, legs, arms };
+    const fam = F[kind], p = fam.def(s), front = !!fam.front;
+    const phi = p.phi || 0, chestPhi = phi + (p.curl || 0);
+    const up = (a) => [Math.sin(a), Math.cos(a)];
+    const hip = p.P, mid = add(hip, sc(up(phi), L.abd)), sh = add(add(mid, sc(up(chestPhi), L.chest)), [0, p.lift || 0]);
+    const hPhi = p.headPhi !== undefined ? p.headPhi : chestPhi, neckTop = add(sub(sh, [0, p.lift || 0]), sc(up(hPhi), L.neck + 0.03)), head = add(neckTop, sc(up(hPhi), 0.1));
+    const fwd = [Math.cos(chestPhi), -Math.sin(chestPhi)];
+    // 2D -> 3D. Side view: lateral is z. Front view: lateral is x, depth is z.
+    const P3 = (pt, lat, z) => (front ? [pt[0] + lat[0], pt[1] + lat[1], z || 0] : [pt[0], pt[1], lat]);
+    const perp = front ? [Math.cos(chestPhi), -Math.sin(chestPhi)] : null;
+    const legs = [0, 1].map((i) => {
+      const sgn = i ? -1 : 1, hip2 = front ? add(hip, [sgn * HIP_W, 0]) : hip;
+      const ankle = front ? add(p.ankles[i], [sgn * (HIP_W + 0.01), 0]) : p.ankles[i];
+      const knee = ik(hip2, ankle, L.thigh, L.shin, p.knee[i]);
+      const toe = add(ankle, (p.toe && p.toe[i]) || [0.13, -0.045]);
+      const lat = front ? [0, 0] : sgn * HIP_W;
+      return { hip: P3(hip2, lat), knee: P3(knee, lat), ankle: P3(ankle, lat), toe: P3(front ? add(ankle, [0, -0.04]) : toe, lat, front ? 0.11 : undefined) };
+    });
+    const arms = [0, 1].map((i) => {
+      const sgn = i ? -1 : 1;
+      if (p.armsIk) { const el = ik(sh, p.armsIk.hand, L.ua, L.fa, p.armsIk.pick); const wr = p.armsIk.hand; const g = add(wr, [0.03, -0.02]); return { sh: [sh[0], sh[1], sgn * SH_W], el: [el[0], el[1], sgn * SH_W], wr: [wr[0], wr[1], sgn * SH_W], grip: [g[0], g[1], sgn * SH_W] }; }
+      const AR = i && p.arms2 ? p.arms2 : p.arms, rel = (AR.rel !== undefined ? AR.rel : p.armsRel) ? chestPhi : 0;
+      let a = AR.a - rel, b = AR.b - rel;
+      if (front) {
+        a = sgn * AR.a - rel; b = sgn * AR.b - rel;
+        const s2 = add(sh, sc(perp, sgn * SH_W)), el = add(s2, sc(dir(a), L.ua)), wr = add(el, sc(dir(b), L.fa)), g = add(wr, sc(dir(b), 0.045));
+        const hz = fam.handZ || 0;
+        return { sh: [s2[0], s2[1], 0], el: [el[0], el[1], hz * 0.35], wr: [wr[0], wr[1], hz], grip: [g[0], g[1], hz] };
+      }
+      const psi = AR.psi || 0, bend = (AR.bend || 0) * (psi ? 1 : 0);
+      // Spread out of the side-view plane (flys, Y-raises): rotate the arm toward its own side.
+      const v3 = (ang, ps) => { const d = dir(ang); return [d[0] * Math.cos(ps), d[1] * Math.cos(ps), sgn * Math.sin(ps)]; };
+      const S0 = [sh[0], sh[1], sgn * SH_W], u = v3(a, psi), f2 = v3(b, Math.max(0, psi - bend));
+      const el = [S0[0] + u[0] * L.ua, S0[1] + u[1] * L.ua, S0[2] + u[2] * L.ua];
+      const wr = [el[0] + f2[0] * L.fa, el[1] + f2[1] * L.fa, el[2] + f2[2] * L.fa];
+      const g = [wr[0] + f2[0] * 0.045, wr[1] + f2[1] * 0.045, wr[2] + f2[2] * 0.045];
+      return { sh: S0, el, wr, grip: g };
+    });
+    const bells = p.bells === undefined ? [1, 1] : Array.isArray(p.bells) ? p.bells : p.bells === 1 ? (kind === "squat" || kind === "pullover" ? "one" : [1, 1]) : [0, 0];
+    return { grip: fam.grip || "across", front, phi, chestPhi: hPhi, hip: P3(hip, front ? [0, 0] : 0), mid: P3(mid, front ? [0, 0] : 0), sh: P3(sh, front ? [0, 0] : 0), neckTop: P3(neckTop, front ? [0, 0] : 0), head: P3(head, front ? [0, 0] : 0), fwd, legs, arms, bells };
   }
 
-  let T = null, renderer = null, scene = null, cam = null, rig = null, stage = null, kind = null, raf = 0, playing = true, clock = 0, last = 0, lost = false;
+  /* ---------- Collision check (used by tests and by reviewers) ---------- */
+  function segDist(p1, q1, p2, q2) {
+    const d1 = [q1[0] - p1[0], q1[1] - p1[1], q1[2] - p1[2]], d2 = [q2[0] - p2[0], q2[1] - p2[1], q2[2] - p2[2]], r = [p1[0] - p2[0], p1[1] - p2[1], p1[2] - p2[2]];
+    const dot = (x, y) => x[0] * y[0] + x[1] * y[1] + x[2] * y[2];
+    const a = dot(d1, d1), e = dot(d2, d2), f = dot(d2, r);
+    let s = 0, t = 0;
+    if (a < 1e-9 && e < 1e-9) return Math.sqrt(dot(r, r));
+    if (a < 1e-9) t = Math.min(1, Math.max(0, f / e));
+    else { const c = dot(d1, r); if (e < 1e-9) s = Math.min(1, Math.max(0, -c / a)); else { const b = dot(d1, d2), den = a * e - b * b; s = den > 1e-9 ? Math.min(1, Math.max(0, (b * f - c * e) / den)) : 0; t = (b * s + f) / e; if (t < 0) { t = 0; s = Math.min(1, Math.max(0, -c / a)); } else if (t > 1) { t = 1; s = Math.min(1, Math.max(0, (b - c) / a)); } } }
+    const c1 = [p1[0] + d1[0] * s, p1[1] + d1[1] * s, p1[2] + d1[2] * s], c2 = [p2[0] + d2[0] * t, p2[1] + d2[1] * t, p2[2] + d2[2] * t];
+    return Math.hypot(c1[0] - c2[0], c1[1] - c2[1], c1[2] - c2[2]);
+  }
+  function capsules(f) {
+    const caps = [
+      ["belly", f.hip, f.mid, 0.12], ["chest", f.mid, f.sh, 0.13], ["head", f.head, f.head, 0.1],
+    ];
+    f.arms.forEach((a, i) => { caps.push([`upperarm${i}`, a.sh, a.el, 0.05], [`forearm${i}`, a.el, a.wr, 0.04], [`hand${i}`, a.wr, a.grip, 0.035]); });
+    f.legs.forEach((l, i) => { caps.push([`thigh${i}`, l.hip, l.knee, 0.07], [`shin${i}`, l.knee, l.ankle, 0.05], [`foot${i}`, l.ankle, l.toe, 0.035]); });
+    const bl = f.bells === "one" ? [[0, 1]] : f.bells.map((b, i) => (b ? [i] : null)).filter(Boolean);
+    for (const [i, j] of bl) { const g = j === undefined ? f.arms[i].grip : f.arms[0].grip.map((v, k) => (v + f.arms[1].grip[k]) / 2); const across = (f.grip !== "neutral") !== !!f.front, half = across ? [0, 0, 0.11] : [0.11, 0, 0]; caps.push([`bell${i}`, [g[0] - half[0], g[1], g[2] - half[2]], [g[0] + half[0], g[1], g[2] + half[2]], 0.055]); }
+    return caps;
+  }
+  // Pairs that are allowed to touch: neighbours on the chain, and contact that really happens.
+  const OK = (a, b) => {
+    const k = [a, b].sort().join("|");
+    return /^(?:belly\|chest|chest\|head|head\|upperarm\d|belly\|thigh\d|chest\|upperarm\d|forearm(\d)\|upperarm\1|forearm(\d)\|hand\2|bell\d\|hand\d|bell\d\|forearm\d|foot(\d)\|shin\3|shin(\d)\|thigh\4|thigh0\|thigh1|shin0\|shin1|foot0\|foot1|upperarm0\|upperarm1|forearm0\|forearm1|hand0\|hand1|bell0\|bell1)$/.test(k);
+  };
+  function collisions(kind, steps = 24) {
+    const fam = F[kind], out = [];
+    for (let k = 0; k <= steps; k++) {
+      const s = k / steps, f = frame(kind, s), caps = capsules(f);
+      for (let i = 0; i < caps.length; i++) for (let j = i + 1; j < caps.length; j++) {
+        const [na, a0, a1, ra] = caps[i], [nb, b0, b1, rb] = caps[j];
+        if (OK(na, nb)) continue;
+        const pen = ra + rb - segDist(a0, a1, b0, b1);
+        if (pen > 0.015) out.push({ s: +s.toFixed(2), a: na, b: nb, depth: +pen.toFixed(3) });
+      }
+      // Floor and props.
+      for (const [n, a0, a1, r] of caps) {
+        const low = Math.min(a0[1], a1[1]) - r;
+        if (low < -0.015) out.push({ s: +s.toFixed(2), a: n, b: "floor", depth: +(-low).toFixed(3) });
+        if (fam.bench && /^(upperarm|forearm|hand|bell|thigh|shin|foot)/.test(n)) {
+          for (const pt of [a0, a1]) if (pt[0] > -0.62 && pt[0] < 0.35 && Math.abs(pt[2]) < 0.15 && pt[1] - r < 0.41 && pt[1] > 0.3) out.push({ s: +s.toFixed(2), a: n, b: "bench", depth: +(0.41 - (pt[1] - r)).toFixed(3) });
+        }
+        if (fam.blocks) for (const [cx, cy, w, h] of fam.blocks) for (const pt of [a0, a1]) if (Math.abs(pt[0] - cx) < w / 2 + r - 0.015 && pt[1] - r < cy + h / 2 - 0.015 && pt[1] + r > cy - h / 2) out.push({ s: +s.toFixed(2), a: n, b: "step", depth: +Math.min(w / 2 + r - Math.abs(pt[0] - cx), cy + h / 2 - (pt[1] - r)).toFixed(3) });
+      }
+    }
+    // Keep the worst hit per pair.
+    const worst = new Map();
+    for (const c of out) { const k = c.a + "|" + c.b; if (!worst.has(k) || worst.get(k).depth < c.depth) worst.set(k, c); }
+    return [...worst.values()].sort((x, y) => y.depth - x.depth);
+  }
+
+  /* ---------- Drawing ---------- */
+  let T = null, renderer = null, scene = null, cam = null, rig = null, stage = null, kind = null, raf = 0, playing = true, clock = 0, last = 0, lost = false, built = "";
   const calm = () => matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const css = (n, d) => getComputedStyle(document.documentElement).getPropertyValue(n).trim() || d;
   function build() {
-    const S3 = Scene3D, col = S3.col, v3 = (a, z) => new T.Vector3(a[0], a[1], z);
+    const col = Scene3D.col;
     scene = new T.Scene(); const G = new T.Group(); scene.add(G);
-    const css = (n, d) => getComputedStyle(document.documentElement).getPropertyValue(n).trim() || d;
     const surf = col(css("--surface", "#fff")), dark = (surf.r + surf.g + surf.b) / 3 < 0.3;
-    const base = new T.MeshLambertMaterial({ color: dark ? surf.clone().lerp(col(css("--line-strong", "#8a82a3")), 0.6) : col(css("--line", "#e4dff0")).lerp(col(css("--line-strong", "#8f88a3")), 0.5) });
-    const hotM = new T.MeshLambertMaterial({ color: col(css("--accent", "#6d3fd1")) });
-    const iron = new T.MeshLambertMaterial({ color: col(dark ? "#d8d4e6" : "#2b2438") });
-    const floorM = new T.MeshLambertMaterial({ color: col(css("--line-strong", "#8f88a3")) });
-    const cyl = new T.CylinderGeometry(1, 1, 1, 14), sph = new T.SphereGeometry(1, 16, 12);
+    const skin = dark ? surf.clone().lerp(col(css("--line-strong", "#8a82a3")), 0.72) : col("#e9e5f1").lerp(col(css("--line-strong", "#8f88a3")), 0.32);
+    const base = new T.MeshLambertMaterial({ color: skin });
+    const joint = new T.MeshLambertMaterial({ color: skin.clone().multiplyScalar(dark ? 0.82 : 0.86) });
+    const acc = col(css("--accent", "#6d3fd1"));
+    const hotM = new T.MeshLambertMaterial({ color: acc, emissive: acc.clone().multiplyScalar(dark ? 0.18 : 0.06) });
+    const iron = new T.MeshLambertMaterial({ color: col(dark ? "#e6e2f0" : "#2b2438") });
+    const propM = new T.MeshLambertMaterial({ color: dark ? surf.clone().lerp(col("#ffffff"), 0.16) : col("#d9d4e4") });
+    const floorM = new T.MeshLambertMaterial({ color: dark ? surf.clone().lerp(col("#ffffff"), 0.08) : col("#ebe7f2") });
+    const sph = new T.SphereGeometry(1, 20, 14);
     const mesh = (g, m) => { const o = new T.Mesh(g, m); G.add(o); return o; };
-    const F = FAMILIES[kind], H = F.hot;
-    const mArm = H === "arms" ? hotM : base, mLeg = H === "legs" ? hotM : base, mTor = H === "torso" ? hotM : base;
+    const fam = F[kind], hot = new Set(fam.hot);
+    const mat = (part) => (hot.has(part) ? hotM : base);
     const UP = new T.Vector3(0, 1, 0);
-    const seg = (m, r) => ({ m: mesh(cyl, m), r });
+    // Tapered limb: radius r0 at the first joint, r1 at the second.
+    const limb = (part, r0, r1) => ({ m: mesh(new T.CylinderGeometry(r1, r0, 1, 18, 1, false), mat(part)) });
     const ball = (m, r) => { const o = mesh(sph, m); o.scale.setScalar(r); return o; };
-    const bell = () => { const g = new T.Group(); const h = new T.Mesh(cyl, iron); h.rotation.x = Math.PI / 2; h.scale.set(0.014, 0.2, 0.014); g.add(h); for (const z of [-0.09, 0.09]) { const pl = new T.Mesh(cyl, iron); pl.rotation.x = Math.PI / 2; pl.position.z = z; pl.scale.set(0.055, 0.035, 0.055); g.add(pl); } G.add(g); return g; };
-    const rigObj = {
-      torso: seg(mTor, 0.156), head: ball(base, 0.105), nose: ball(mTor, 0.025), hipB: [ball(mLeg, 0.08), ball(mLeg, 0.08)], shB: [ball(mArm, 0.075), ball(mArm, 0.075)],
-      thigh: [seg(mLeg, 0.088), seg(mLeg, 0.088)], shin: [seg(mLeg, 0.069), seg(mLeg, 0.069)], foot: [seg(mLeg, 0.050), seg(mLeg, 0.050)], kneeB: [ball(mLeg, 0.062), ball(mLeg, 0.062)],
-      ua: [seg(mArm, 0.065), seg(mArm, 0.065)], fa: [seg(mArm, 0.055), seg(mArm, 0.055)], elbB: [ball(mArm, 0.052), ball(mArm, 0.052)], handB: [ball(mArm, 0.05), ball(mArm, 0.05)],
-      bells: kind === "pushup" ? [] : [bell(), bell()],
+    const ell = (m) => mesh(sph, m);
+    const bell = () => {
+      const g = new T.Group(), cy = new T.CylinderGeometry(1, 1, 1, 20);
+      const h = new T.Mesh(cy, iron); h.scale.set(0.014, 0.2, 0.014); g.add(h);
+      for (const y of [-0.085, 0.085]) { const pl = new T.Mesh(cy, iron); pl.position.y = y; pl.scale.set(0.055, 0.04, 0.055); g.add(pl); }
+      G.add(g); return g;
     };
-    const fl = mesh(new T.BoxGeometry(4, 0.02, 1.2), floorM); fl.position.set(0.3, -0.01, 0);
-    if (F.bench) { const b = mesh(new T.BoxGeometry(0.95, 0.1, 0.34), floorM); b.position.set(0.22, 0.35, 0); const lg = mesh(new T.BoxGeometry(0.06, 0.3, 0.3), floorM); lg.position.set(0.55, 0.15, 0); const lg2 = lg.clone(); lg2.position.set(-0.1, 0.15, 0); G.add(lg2); }
-    scene.add(new T.HemisphereLight(0xffffff, 0x8a84a8, S3.lum(1.0)));
-    const sun = new T.DirectionalLight(0xffffff, S3.lum(0.7)); sun.position.set(2, 4, 5); scene.add(sun);
-    cam = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 30);
-    const az = F.front ? 0 : 0.5, c = F.cam;
-    cam.position.set(c[0] + Math.sin(az) * 8, c[1] + 0.25, Math.cos(az) * 8); cam.lookAt(c[0], c[1], 0);
-    rig = { rigObj, UP, v3, G, seg: (s, a, b) => { const v = new T.Vector3().subVectors(b, a), len = v.length() || 1e-4; s.m.position.copy(a).addScaledVector(v, 0.5); s.m.scale.set(s.r, len, s.r); s.m.quaternion.setFromUnitVectors(UP, v.normalize()); } };
+    const legParts = (i) => ({ thigh: limb("legs", R.thigh[0], R.thigh[1]), shin: limb(hot.has("calves") ? "calves" : "legs", R.shin[0], R.shin[1]), knee: ball(joint, 0.058), ankle: ball(joint, 0.04), foot: ell(mat(hot.has("calves") ? "calves" : "legs")) });
+    const armParts = () => ({ ua: limb("arms", R.ua[0], R.ua[1]), fa: limb("arms", R.fa[0], R.fa[1]), elbow: ball(joint, 0.047), hand: ell(base) });
+    rig = {
+      pelvis: ell(mat("pelvis")), belly: ell(mat("abd")), chest: ell(mat("chest")), neck: limb("x", R.neck, R.neck * 0.92), head: ell(base),
+      shoulders: [ball(mat("shoulders"), 0.078), ball(mat("shoulders"), 0.078)], hips: [ball(mat("pelvis"), 0.08), ball(mat("pelvis"), 0.08)],
+      legs: [legParts(0), legParts(1)], arms: [armParts(), armParts()], bells: [bell(), bell()], UP,
+    };
+    const fl = mesh(new T.CylinderGeometry(1.6, 1.6, 0.02, 48), floorM); fl.position.set(fam.cam[0], -0.01, 0);
+    const box = (cx, cy, w, h, rz, d) => { const b = mesh(new T.BoxGeometry(w, h, d || 0.32), propM); b.position.set(cx, cy, 0); b.rotation.z = rz || 0; return b; };
+    if (fam.bench) { box(-0.22, 0.365, 1.15, 0.09); box(-0.5, 0.17, 0.07, 0.32, 0, 0.26); box(0.2, 0.17, 0.07, 0.32, 0, 0.26); }
+    if (fam.blocks) for (const [cx, cy, w, h, rz, d] of fam.blocks) box(cx, cy, w, h, rz, d);
+    if (fam.incline) {
+      // Incline bench under the chest, along the body line.
+      const f0 = frame(kind, 0), ph = rad(fam.incline), ux = Math.sin(ph), uy = Math.cos(ph), fx = Math.cos(ph), fy = -Math.sin(ph);
+      const cx = (f0.hip[0] + f0.sh[0]) / 2 + fx * 0.2, cy = (f0.hip[1] + f0.sh[1]) / 2 + fy * 0.2;
+      box(cx, cy, 0.09, 0.9, -ph + 0, 0.3).rotation.z = -ph;
+      box(cx - ux * 0.2, cy / 2 - 0.02, 0.07, cy - 0.04, 0, 0.26);
+      rig.inclineFix = [ux, uy];
+    }
+    scene.add(new T.HemisphereLight(0xffffff, dark ? 0x3a3550 : 0xb7b0cc, Scene3D.lum(dark ? 0.95 : 0.9)));
+    const sun = new T.DirectionalLight(0xffffff, Scene3D.lum(0.75)); sun.position.set(2.5, 4, 5); scene.add(sun);
+    const rim = new T.DirectionalLight(0xffffff, Scene3D.lum(0.25)); rim.position.set(-3, 2, -4); scene.add(rim);
+    cam = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 40);
+    const [cx, cy, , az0, el0] = fam.cam, az = az0 !== undefined ? az0 : fam.front ? 0.12 : 0.5, el = el0 !== undefined ? el0 : 0.06;
+    cam.position.set(cx + Math.sin(az) * Math.cos(el) * 10, cy + Math.sin(el) * 10, Math.cos(az) * Math.cos(el) * 10); cam.lookAt(cx, cy, 0);
+    built = kind + (dark ? ":d" : ":l") + css("--accent", "");
+  }
+  const V = (a) => new T.Vector3(a[0], a[1], a[2]);
+  function place(part, a, b) {
+    const A = V(a), Bv = V(b), v = new T.Vector3().subVectors(Bv, A), len = v.length() || 1e-4;
+    part.m.position.copy(A).addScaledVector(v, 0.5); part.m.scale.set(1, len, 1); part.m.quaternion.setFromUnitVectors(rig.UP, v.normalize());
+  }
+  // Ellipsoid between two points: rx across, len along, rz deep.
+  function ellAlong(o, a, b, rx, rz, extra, front) {
+    const A = V(a), Bv = V(b), v = new T.Vector3().subVectors(Bv, A), len = v.length() || 1e-4;
+    o.position.copy(A).addScaledVector(v, 0.5);
+    o.scale.set(front ? rx : rz, len / 2 + (extra || 0), front ? rz : rx);
+    o.quaternion.setFromUnitVectors(rig.UP, v.normalize());
   }
   function pose(s) {
-    const F = FAMILIES[kind], f = frame(kind, s), R = rig.rigObj, v3 = rig.v3, front = !!F.front;
-    const side = (i, d) => (i ? -d : d), zOf = (i, d) => (front ? 0 : side(i, d)), xOf = (i, d) => (front ? side(i, d) : 0);
-    const pt = (a, i, d) => { const o = v3(a, zOf(i, d)); o.x += xOf(i, d); return o; };
-    const hipC = v3(f.hip, 0), shC = v3(f.sh, 0);
-    rig.seg(R.torso, hipC, shC);
-    R.head.position.copy(v3(f.head, 0)); R.nose.position.copy(v3(f.nose, 0)); R.nose.visible = !front;
+    const f = frame(kind, s), fr = f.front;
+    const upv = [Math.sin(f.phi), Math.cos(f.phi), 0];
+    ellAlong(rig.pelvis, [f.hip[0] - upv[0] * 0.06, f.hip[1] - upv[1] * 0.06, 0], [f.hip[0] + upv[0] * 0.08, f.hip[1] + upv[1] * 0.08, 0], 0.16, 0.11, 0.01, fr);
+    ellAlong(rig.belly, f.hip, f.mid, 0.135, 0.105, 0.04, fr);
+    ellAlong(rig.chest, f.mid, f.sh, 0.17, 0.12, 0.03, fr);
+    place(rig.neck, f.sh, f.neckTop);
+    const hd = f.head; rig.head.position.set(hd[0], hd[1], hd[2]); rig.head.scale.set(0.092, 0.112, 0.092); rig.head.quaternion.setFromUnitVectors(rig.UP, new T.Vector3(Math.sin(f.chestPhi), Math.cos(f.chestPhi), 0).normalize());
     for (let i = 0; i < 2; i++) {
-      const hp = pt(f.hip, i, 0.09), kn = pt(f.legs[i].knee, i, 0.09), an = pt(f.legs[i].ankle, i, 0.09), to = pt(f.legs[i].toe, i, 0.09);
-      R.hipB[i].position.copy(hp); rig.seg(R.thigh[i], hp, kn); R.kneeB[i].position.copy(kn); rig.seg(R.shin[i], kn, an); rig.seg(R.foot[i], an, to);
-      const sp = pt(f.sh, i, 0.17), el = pt(f.arms[i].elbow, i, 0.17), hd = pt(f.arms[i].hand, i, 0.17);
-      R.shB[i].position.copy(sp); rig.seg(R.ua[i], sp, el); R.elbB[i].position.copy(el); rig.seg(R.fa[i], el, hd); R.handB[i].position.copy(hd);
-      if (R.bells[i]) R.bells[i].position.copy(hd);
+      const a = f.arms[i], l = f.legs[i], A = rig.arms[i], Lg = rig.legs[i];
+      rig.shoulders[i].position.set(...a.sh); rig.hips[i].position.set(...l.hip);
+      place(A.ua, a.sh, a.el); place(A.fa, a.el, a.wr); A.elbow.position.set(...a.el);
+      ellAlong(A.hand, a.wr, [a.grip[0] + (a.grip[0] - a.wr[0]) * 0.6, a.grip[1] + (a.grip[1] - a.wr[1]) * 0.6, a.grip[2] + (a.grip[2] - a.wr[2]) * 0.6], 0.038, 0.026, 0.012, fr);
+      place(Lg.thigh, l.hip, l.knee); place(Lg.shin, l.knee, l.ankle); Lg.knee.position.set(...l.knee); Lg.ankle.position.set(...l.ankle);
+      ellAlong(Lg.foot, [l.ankle[0] - (l.toe[0] - l.ankle[0]) * 0.25, l.ankle[1] - 0.02, l.ankle[2]], l.toe, 0.05, 0.035, 0.01, fr);
+    }
+    // Dumbbells: handle across the hand.
+    const bl = f.bells;
+    for (let i = 0; i < 2; i++) {
+      const g = rig.bells[i];
+      let show = bl === "one" ? i === 0 : !!bl[i], pos = f.arms[i].grip;
+      if (bl === "one") pos = f.arms[0].grip.map((v, k) => (v + f.arms[1].grip[k]) / 2);
+      g.visible = show; if (!show) continue;
+      g.position.set(pos[0], pos[1], bl === "one" ? 0 : pos[2]);
+      const across = bl !== "one" && (f.grip !== "neutral") !== !!fr;
+      if (across) g.rotation.set(Math.PI / 2, 0, 0); else g.rotation.set(0, 0, Math.PI / 2);
     }
   }
   function size() {
-    const w = stage.clientWidth || 300, h = stage.clientHeight || 220, c = FAMILIES[kind].cam, hh = c[2], ww = hh * (w / h);
+    const w = stage.clientWidth || 300, h = stage.clientHeight || 220, c = F[kind].cam, hh = c[2], ww = hh * (w / h);
     const sz = renderer.getSize(new T.Vector2());
     if (Math.round(sz.x) !== w || Math.round(sz.y) !== h) renderer.setSize(w, h, false);
     cam.left = -ww; cam.right = ww; cam.top = hh; cam.bottom = -hh; cam.updateProjectionMatrix();
@@ -1346,7 +1603,7 @@ const Demo = (() => {
     if (playing && !document.hidden) raf = requestAnimationFrame(loop);
   }
   function kick() { if (!raf && stage && stage.isConnected && !lost) { last = performance.now(); raf = requestAnimationFrame(loop); } }
-  function setPlay(on) { playing = on; const b = document.querySelector("[data-demo-play]"); if (b) { b.textContent = on ? "Pause" : "Play"; b.setAttribute("aria-label", on ? "Pause the demo" : "Play the demo"); } if (on) kick(); else paint(); }
+  function setPlay(on) { playing = on; const b = document.querySelector("[data-demo-play]"); if (b) { b.textContent = on ? "Pause" : "Play"; b.setAttribute("aria-pressed", String(!on)); } if (on) kick(); else paint(); }
 
   async function mountAll() {
     const host = document.querySelector(".demo[data-demo]");
@@ -1364,16 +1621,17 @@ const Demo = (() => {
         cv.addEventListener("webglcontextlost", (e) => { e.preventDefault(); lost = true; }); cv.addEventListener("webglcontextrestored", () => { lost = false; kick(); });
       }
       const k = now.dataset.demo;
-      if (k !== kind || !scene) { kind = k; build(); clock = 0; playing = !calm(); }
+      const want = k + ((() => { const s0 = Scene3D.col(css("--surface", "#fff")); return (s0.r + s0.g + s0.b) / 3 < 0.3 ? ":d" : ":l"; })()) + css("--accent", "");
+      if (k !== kind || !scene || want !== built) { const fresh = k !== kind; kind = k; build(); if (fresh) { clock = 0; playing = !calm(); } }
       renderer.domElement.setAttribute("aria-label", `3D figure showing how to do this exercise. ${CUES[kind]}`);
       stage.replaceChildren(renderer.domElement);
-      const b = now.querySelector("[data-demo-play]"); if (b) b.textContent = playing ? "Pause" : "Play";
+      const b = now.querySelector("[data-demo-play]"); if (b) { b.textContent = playing ? "Pause" : "Play"; b.setAttribute("aria-pressed", String(!playing)); }
       paint(); if (playing) kick();
     } catch (e) { stage.textContent = "This demo couldn't start on this device."; }
   }
   document.addEventListener("click", (e) => { const b = e.target.closest("[data-demo-play]"); if (b) setPlay(!playing); });
   document.addEventListener("visibilitychange", () => { if (!document.hidden && playing) kick(); });
-  return { mountAll, kindFor, cue: (k) => CUES[k] || "", seek: (c) => { playing = false; clock = c; paint(); }, kinds: () => Object.keys(FAMILIES) };
+  return { mountAll, kindFor, cue: (k) => CUES[k] || "", seek: (c) => { playing = false; clock = c; paint(); }, kinds: () => Object.keys(F), collisions, frame };
 })();
 
 /* ===== Coach: suggested weight and reps =====
@@ -1541,7 +1799,7 @@ const Coach = (() => {
    Claude account when the page is allowed to save there. */
 const KEY = "wp:v2:" + PROGRAM.name;
 const OLD_KEY = "wp:" + PROGRAM.name;
-function blank() { return { v: 2, addEx: {}, addSeq: 0, unit: "lb", unitAt: 0, updatedAt: 0, resetAt: 0, sets: {}, extra: {}, custom: [], sessions: [], gone: [], active: null }; }
+function blank() { return { v: 2, addEx: {}, addSeq: 0, unit: "lb", unitAt: 0, updatedAt: 0, resetAt: 0, sets: {}, extra: {}, custom: [], sessions: [], gone: [], active: null, swap: {} }; }
 // Saved data can come from a backup file, so check every field's type and shape.
 const str = (v, max = 120) => (typeof v === "string" || typeof v === "number" ? String(v).slice(0, max) : "");
 const tnum = (v) => (typeof v === "number" && isFinite(v) && v > 0 ? v : 0);
@@ -1555,6 +1813,8 @@ function cleanSet(v) {
   if (v.done === true) o.done = true;
   if (v.skip === true) o.skip = true;
   if (v.copied === true) o.copied = true;
+  if (v.pr === true) o.pr = true;
+  if (v.un === "kg") o.un = "kg";
   if (tnum(v.at)) o.at = tnum(v.at);
   if (tnum(v.u)) o.u = tnum(v.u);
   return o;
@@ -1570,7 +1830,7 @@ function cleanWorkout(c) {
 function cleanSession(s) {
   if (!s || typeof s !== "object" || !idOk(s.id) || !Array.isArray(s.sets)) return null;
   const sets = s.sets.filter((x) => x && typeof x === "object").slice(0, 200).map((x) => ({ ex: str(x.ex, 80), w: str(x.w, 12), r: str(x.r, 12), ...(str(x.t, 4) ? { t: str(x.t, 4) } : {}) })).filter((x) => x.ex);
-  return { id: s.id, name: str(s.name, 80) || "My workout", date: tnum(s.date), sets, ...(tnum(s.u) ? { u: tnum(s.u) } : {}) };
+  return { id: s.id, name: str(s.name, 80) || "My workout", date: tnum(s.date), sets, ...(tnum(s.u) ? { u: tnum(s.u) } : {}), ...(s.un === "kg" ? { un: "kg" } : {}) };
 }
 function cleanAdded(x) {
   if (!x || typeof x !== "object") return null;
@@ -1580,6 +1840,12 @@ function cleanAdded(x) {
     n: Math.min(10, Math.max(1, parseInt(x.n, 10) || 3)), reps: str(x.reps, 20) || "10–12", rir: Math.min(5, Math.max(0, parseInt(x.rir, 10) || 0)),
     from: Math.max(1, parseInt(x.from, 10) || 1) };
   if (x.bw === true) o.bw = true; if (x.side === true) o.side = true; if (x.off === true) o.off = true; if (tnum(x.u)) o.u = tnum(x.u);
+  return o;
+}
+function cleanSwap(x) {
+  if (!x || typeof x !== "object") return null;
+  const o = { name: str(x.name, 80), muscles: Array.isArray(x.muscles) ? x.muscles.map((m) => str(m, 30)).filter(Boolean).slice(0, 8) : [] };
+  if (x.bw === true) o.bw = true; if (x.side === true) o.side = true; if (tnum(x.u)) o.u = tnum(x.u);
   return o;
 }
 function normalize(d) {
@@ -1593,6 +1859,9 @@ function normalize(d) {
   const extra = {};
   if (d.extra && typeof d.extra === "object")
     for (const [k, v] of Object.entries(d.extra)) { const n = parseInt(v, 10); if (/^\d{1,2}-\d{1,2}-\d{1,2}$/.test(k) && n > 0) extra[k] = Math.min(n, 10); }
+  const swap = {};
+  if (d.swap && typeof d.swap === "object" && !Array.isArray(d.swap))
+    for (const [k, v] of Object.entries(d.swap)) if (/^\d{1,2}-\d{1,2}-\d{1,2}$/.test(k)) { const c = cleanSwap(v); if (c) swap[k] = c; }
   let active = null;
   if (d.active && typeof d.active === "object") {
     const w = cleanWorkout({ ...(d.active.workout || {}), id: "active" });
@@ -1612,7 +1881,7 @@ function normalize(d) {
     resetAt: tnum(d.resetAt),
     resetActive: tnum(d.resetActive),
     gone: Array.isArray(d.gone) ? d.gone.filter(idOk) : [],
-    sets, extra, active,
+    sets, extra, active, swap,
     custom: Array.isArray(d.custom) ? d.custom.map(cleanWorkout).filter(Boolean) : [],
     sessions: Array.isArray(d.sessions) ? d.sessions.map(cleanSession).filter(Boolean) : [],
   };
@@ -1660,9 +1929,10 @@ function merge(a, b) {
   out.addSeq = Math.max(a.addSeq || 0, b.addSeq || 0);
   for (const src of [a, b]) for (const [k, list] of Object.entries(src.addEx || {})) {
     const m = new Map((out.addEx[k] || []).map((x) => [x.slot, x]));
-    for (const x of list) { const cur = m.get(x.slot); if (!cur || (x.u || 0) > (cur.u || 0)) m.set(x.slot, x); }
+    for (const x of list) { if (stamp(x) < out.resetAt) continue; const cur = m.get(x.slot); if (!cur || (x.u || 0) > (cur.u || 0)) m.set(x.slot, x); }
     out.addEx[k] = [...m.values()].sort((p, q) => p.slot - q.slot);
   }
+  for (const src of [a, b]) for (const [k, v] of Object.entries(src.swap || {})) if (stamp(v) >= out.resetAt && (!out.swap[k] || (v.u || 0) > (out.swap[k].u || 0))) out.swap[k] = v;
   out.updatedAt = Math.max(a.updatedAt, b.updatedAt);
   out.gone = [...new Set([...a.gone, ...b.gone])];
   const keep = (x) => stamp(x) >= out.resetAt;
@@ -1786,14 +2056,17 @@ function addedAsEx(x) {
   return { name: x.name, muscles: x.muscles, bodyweight: !!x.bw, perSide: !!x.side, added: true, slot: x.slot, from: x.from, off: !!x.off,
     sets: Array.from({ length: x.n }, (_, i) => ({ reps: x.reps, rir: i === x.n - 1 ? Math.max(0, x.rir - 1) : x.rir })) };
 }
-function exAt(d, e) {
-  if (e < 20) return PROGRAM.days[d]?.exercises[e];
-  const x = (S.addEx[d] || []).find((y) => y.slot === e);
-  return x ? addedAsEx(x) : null;
+// With a week given, a swap for that day replaces the name and muscles; the sets and reps stay.
+function exAt(d, e, c) {
+  let ex;
+  if (e < 20) ex = PROGRAM.days[d]?.exercises[e];
+  else { const x = (S.addEx[d] || []).find((y) => y.slot === e); ex = x ? addedAsEx(x) : null; }
+  const sw = ex && c && S.swap[xKey(c, d, e)];
+  return sw && sw.name ? { ...ex, name: sw.name, muscles: sw.muscles, bodyweight: !!sw.bw, perSide: !!sw.side, swapped: true, orig: ex.name } : ex;
 }
 function dayEx(c, d) {
-  const list = PROGRAM.days[d].exercises.map((ex, e) => ({ e, ex }));
-  for (const x of S.addEx[d] || []) if (!x.off && x.from <= c) list.push({ e: x.slot, ex: addedAsEx(x) });
+  const list = PROGRAM.days[d].exercises.map((ex, e) => ({ e, ex: exAt(d, e, c) }));
+  for (const x of S.addEx[d] || []) if (!x.off && x.from <= c) list.push({ e: x.slot, ex: exAt(d, x.slot, c) });
   return list;
 }
 function setCount(c, d, e) { return (exAt(d, e)?.sets.length || 0) + (S.extra[xKey(c, d, e)] || 0); }
@@ -1833,12 +2106,13 @@ function renderUpNext() {
   const n = nextUp();
   let h = "";
   if (!n) h = `<div class="banner done-all"><strong>Program complete!</strong> All ${PROGRAM.cycles} weeks are done.</div>`;
-  else if (n.c !== cycle || n.d !== day) h = `<button class="banner" type="button" data-goto="${n.c}-${n.d}"><span>Up next: <strong>${esc(PROGRAM.days[n.d].name)}</strong>, week ${n.c}</span><span aria-hidden="true">→</span></button>`;
+  else if (n.c !== cycle || n.d !== day) h = `<button class="banner" type="button" data-goto="${n.c}-${n.d}"><span>Up next: <strong>${esc(PROGRAM.days[n.d].name)}</strong>, week ${n.c}</span></button>`;
   $("upnext").innerHTML = h;
   $("upnext").hidden = !h;
 }
 function lastTime(d, e, i) {
-  for (let pc = cycle - 1; pc >= 1; pc--) { const s = S.sets[pKey(pc, d, e, i)]; if (s && (s.w || s.r)) return s; }
+  const nm = exAt(d, e, cycle)?.name;
+  for (let pc = cycle - 1; pc >= 1; pc--) { const s = S.sets[pKey(pc, d, e, i)]; if (s && (s.w || s.r) && exAt(d, e, pc)?.name === nm) return s; }
   return null;
 }
 let hintKey = null, hintMsg = "", showTank = false, openDemo = null;
@@ -1856,12 +2130,14 @@ function ring(done, total) {
   const r = 16, c = 2 * Math.PI * r, f = total ? done / total : 0;
   return `<svg class="ring" viewBox="0 0 40 40" aria-hidden="true"><circle class="ring-bg" cx="20" cy="20" r="${r}"/>${f > 0 ? `<circle class="ring-fg" cx="20" cy="20" r="${r}" stroke-dasharray="${(f * c).toFixed(1)} ${c.toFixed(1)}" transform="rotate(-90 20 20)"/>` : ""}${f >= 1 ? '<path class="ring-ok" d="M13 20.5l4.5 4.5L27 15.5"/>' : ""}</svg>`;
 }
-function setRow({ last, key, done, label, effort, effortClass, w, r, t, phW, phR, aria, rm, bw, side, copied, sug, rir }) {
-  return `<div class="set${done ? " done" : ""}" data-row="${key}">
-    <div class="set-info"><span class="reps">${label}</span>${effort ? `<span class="effort ${effortClass || ""}">${effort}</span>` : ""}${sug && !done ? `<span class="sug">${esc(sug)}</span>` : ""}${last && !done ? `<span class="lasttime">Last time: ${esc(last)}</span>` : ""}${rm ? `<button class="rm" type="button" data-rmset="${rm}">Remove this set</button>` : ""}</div>
+const bumpBtn = (key, f, dir, what) => `<button class="bump" type="button" data-bump="${key}|${f}|${dir}" aria-label="${dir > 0 ? "More" : "Less"} ${what}">${dir > 0 ? "+" : "−"}</button>`;
+function setRow({ last, key, done, label, effort, effortClass, w, r, t, phW, phR, aria, rm, bw, side, copied, sug, rir, pr, cur }) {
+  const st = cur && !done;
+  return `<div class="set${done ? " done" : ""}${st ? " cur" : ""}" data-row="${key}">
+    <div class="set-info"><span class="reps">${label}</span>${done && pr ? `<span class="prchip">New best</span>` : ""}${effort ? `<span class="effort ${effortClass || ""}">${effort}</span>` : ""}${sug && !done ? `<span class="sug">${esc(sug)}</span>` : ""}${last && !done ? `<span class="lasttime">Last time: ${esc(last)}</span>` : ""}${rm ? `<button class="rm" type="button" data-rmset="${rm}">Remove this set</button>` : ""}</div>
     <div class="set-inputs">
-      ${bw ? "" : `<label class="field"><input id="w-${key}" data-key="${key}" data-f="w" inputmode="decimal" placeholder="${esc(phW || "—")}" value="${esc(w || "")}" aria-label="Weight in ${UNIT === "kg" ? "kilograms" : "pounds"} for ${esc(aria)}">${UNIT}</label>`}
-      <label class="field"><input id="r-${key}" data-key="${key}" data-f="r" inputmode="numeric" placeholder="${esc(phR || "—")}" value="${esc(r || "")}" aria-label="Reps done for ${esc(aria)}${side ? ", one side" : ""}">${side ? "reps per side" : "reps"}</label>
+      ${bw ? "" : `${st ? `<span class="stepper">${bumpBtn(key, "w", -1, "weight")}` : ""}<label class="field"><input id="w-${key}" data-key="${key}" data-f="w" inputmode="decimal" placeholder="${esc(phW || "—")}" value="${esc(w || "")}" aria-label="Weight in ${UNIT === "kg" ? "kilograms" : "pounds"} for ${esc(aria)}">${UNIT}</label>${st ? `${bumpBtn(key, "w", 1, "weight")}</span>` : ""}`}
+      ${st ? `<span class="stepper">${bumpBtn(key, "r", -1, "reps")}` : ""}<label class="field"><input id="r-${key}" data-key="${key}" data-f="r" inputmode="numeric" placeholder="${esc(phR || "—")}" value="${esc(r || "")}" aria-label="Reps done for ${esc(aria)}${side ? ", one side" : ""}">${side && !st ? "reps per side" : "reps"}</label>${st ? `${bumpBtn(key, "r", 1, "reps")}</span>` : ""}
       ${showTank || t ? `<label class="field tank"><input id="t-${key}" data-key="${key}" data-f="t" inputmode="numeric" placeholder="${esc(rir ?? "")}" value="${esc(t || "")}" aria-label="Reps left in the tank for ${esc(aria)}, optional">left</label>` : ""}
     </div>
     <button class="check" type="button" role="checkbox" data-toggle="${key}" aria-checked="${done}" aria-label="${esc(aria)} done">${CHECK_SVG}</button>
@@ -1885,11 +2161,12 @@ function renderPanel() {
     const n = setCount(cycle, day, e), base = ex.sets.length;
     const sg0 = suggest(ex.name, ex.sets[0].reps, ex.sets[0].rir, ex.bodyweight);
     const allDone = Array.from({ length: n }, (_, i) => S.sets[pKey(cycle, day, e, i)]).every((v) => v?.done);
-    const head = `<li><div class="ex-top"><span class="ex-pic">${Poses.svg(canon(ex.name))}<span class="ex-num">${pos + 1}</span></span><span class="ex-main"><span class="ex-name">${esc(ex.name)}</span><span class="muscles">${(ex.muscles || []).map((m) => esc(plain(m))).join(", ")}</span>${ex.added ? `<span class="added-tag">Added by you, <button class="linkbtn" type="button" data-unadd="${day}-${e}" aria-label="Remove ${esc(ex.name)} from ${esc(w.name)}">Remove</button></span>` : ""}</span>
+    const head = `<li data-exkey="${xKey(cycle, day, e)}"><div class="ex-top"><span class="ex-pic">${Poses.svg(canon(ex.name))}<span class="ex-num">${pos + 1}</span></span><span class="ex-main"><span class="ex-name">${esc(ex.name)}</span><span class="muscles">${(ex.muscles || []).map((m) => esc(plain(m))).join(", ")}</span>${ex.swapped ? `<span class="added-tag">Swapped in for ${esc(ex.orig)} today</span>` : ""}${ex.added ? `<span class="added-tag">Added by you, <button class="linkbtn" type="button" data-unadd="${day}-${e}" aria-label="Remove ${esc(ex.name)} from ${esc(w.name)}">Remove</button></span>` : ""}</span>
       <span class="ex-links"><a class="how" href="https://www.youtube.com/results?search_query=${q}" target="_blank" rel="noopener" aria-label="How to do ${esc(canon(ex.name))}, opens YouTube">Watch how</a>${dk ? `<button class="how demobtn" type="button" data-demo-open="${dk}-${day}-${e}" aria-expanded="${openDemo === `${day}-${e}`}" aria-label="Show me how to do ${esc(canon(ex.name))} in 3D">${openDemo === `${day}-${e}` ? "Hide demo" : "Show me"}</button>` : ""}</span></div>${dk && openDemo === `${day}-${e}` ? `<div class="demo" data-demo="${dk}"><div class="demo-stage" aria-live="polite">Loading the demo.</div><p class="demo-cue">${esc(Demo.cue(dk))}</p><button class="ghost" type="button" data-demo-play>Pause</button></div>` : ""}${coachNote(sg0, allDone, `c${e}`)}`;
     const skipped = Array.from({ length: base }, (_, i) => S.sets[pKey(cycle, day, e, i)]).some((v) => v?.skip);
     if (skipped) return head + `<div class="sets"><p class="skipped"><span>Skipped today</span><button class="ghost" type="button" data-skip="${xKey(cycle, day, e)}" aria-label="Undo skip for ${esc(canon(ex.name))}">Undo</button></p></div></li>`;
-    let sets = "";
+    let sets = "", curI = -1;
+    for (let i = 0; i < n; i++) if (!S.sets[pKey(cycle, day, e, i)]?.done) { curI = i; break; }
     for (let i = 0; i < n; i++) {
       const s = ex.sets[Math.min(i, base - 1)];
       const key = pKey(cycle, day, e, i);
@@ -1898,14 +2175,14 @@ function renderPanel() {
       const extra = i >= base;
       const prevW = i > 0 ? (S.sets[pKey(cycle, day, e, i - 1)]?.w || "") : "";
       const sg = suggest(ex.name, s.reps, s.rir, ex.bodyweight);
-      sets += setRow({ key, done: !!v.done, w: v.w, r: v.r, t: v.t, rir: extra ? "" : s.rir, sug: i > 0 && sg && sg.first ? "" : sugText(sg, s.rir), last: lt && (lt.r || lt.w) ? `${lt.w ? lt.w + " " + UNIT + " × " : ""}${lt.r || "?"} reps${lt.t ? ", " + lt.t + " left" : ""}` : "", phW: sg?.w ? fmt(sg.w) : lt?.w || prevW, phR: sg?.r || lt?.r, copied: v.copied,
+      sets += setRow({ key, cur: i === curI, pr: v.pr, done: !!v.done, w: v.w, r: v.r, t: v.t, rir: extra ? "" : s.rir, sug: i > 0 && sg && sg.first ? "" : sugText(sg, s.rir), last: lt && (lt.r || lt.w) ? `${lt.w ? lt.w + " " + UNIT + " × " : ""}${lt.r || "?"} reps${lt.t ? ", " + lt.t + " left" : ""}` : "", phW: sg?.w ? fmt(sg.w) : lt?.w || prevW, phR: sg?.r || lt?.r, copied: v.copied,
         label: `${extra ? "Extra set" : "Set " + (i + 1)}, ${esc(s.reps)} reps${ex.perSide ? " each side" : ""}`,
         effort: extra ? "" : effortText(s.rir), effortClass: "e" + s.rir, aria: `${ex.name} set ${i + 1}`, bw: ex.bodyweight, side: ex.perSide,
         rm: extra && i === n - 1 ? "p:" + xKey(cycle, day, e) : "" });
     }
     const anyDone = Array.from({ length: n }, (_, i) => S.sets[pKey(cycle, day, e, i)]).some((v) => v?.done);
-    sets += `<div class="ex-actions"><button class="addset" type="button" data-addset="p:${xKey(cycle, day, e)}">+ Add a set</button><button class="ghost tankbtn" type="button" data-tank="1" aria-pressed="${showTank}">${showTank ? "Hide" : "Track"} effort</button>${anyDone ? "" : `<button class="ghost skipbtn" type="button" data-skip="${xKey(cycle, day, e)}" aria-label="Skip ${esc(canon(ex.name))} today">Skip today</button>`}</div>`;
-    return head + `<div class="sets">${sets}</div></li>`;
+    sets += `<button class="addset addset-wide" type="button" data-addset="p:${xKey(cycle, day, e)}">+ Add a set</button><div class="ex-actions"><button class="ghost tankbtn" type="button" data-tank="1" aria-pressed="${showTank}">${showTank ? "Hide" : "Track"} effort</button>${anyDone ? "" : `<button class="ghost" type="button" data-swap="${xKey(cycle, day, e)}" aria-expanded="${swapOpen === xKey(cycle, day, e)}" aria-label="Swap ${esc(canon(ex.name))} for something else today">Swap</button><button class="ghost skipbtn" type="button" data-skip="${xKey(cycle, day, e)}" aria-label="Skip ${esc(canon(ex.name))} today">Skip today</button>`}</div>`;
+    return head + swapBlock(xKey(cycle, day, e), ex) + `<div class="sets">${sets}</div></li>`;
   }).join("");
   const where = w.where ? ", " + esc(w.where) : "";
   $("panel").innerHTML = `<div class="panel-head"><div><h2 class="h-info">${esc(w.name)} ${infoBtn("howto", "How to do and log this workout")}</h2><div class="where">Week ${cycle}, day ${day + 1}${where}</div></div>
@@ -1926,6 +2203,30 @@ function targets(list) {
   const rows = [...counts.entries()].sort((a, b) => b[1] - a[1]);
   return `<div class="targets"><div class="bm-wrap" data-bm3d="${esc(JSON.stringify([...counts]))}">${BodyMap.render(counts)}</div>
     <div class="tl"><h3>Muscles this workout works</h3><ul>${rows.slice(0, 6).map(([m, n]) => `<li class="${n * 2 >= rows[0][1] ? "hi" : "lo"}"><span>${esc(plain(m))}</span><b>${Math.max(1, Math.round(n))} set${Math.max(1, Math.round(n)) === 1 ? "" : "s"}</b></li>`).join("")}</ul><p class="muted legend">Darker means more sets. It updates when you add sets or exercises.</p>${rows.length > 6 ? `<p class="muted">+ ${rows.slice(6).map(([m]) => esc(plain(m))).join(", ")}</p>` : ""}</div></div>`;
+}
+/* ===== Swap: a different exercise for the same main muscle, for this day only ===== */
+let swapOpen = null;
+function swapChoices(ex, orig) {
+  const main = (orig.muscles || [])[0], gear = (n) => (/barbell|machine|cable|smith|leg press|extension|pulldown|pec deck|hack|band/i.test(n) ? 1 : 0);
+  const used = new Set([canon(ex.name), canon(orig.name)]);
+  const pool = LIBRARY.filter((x) => !x.timed && !used.has(canon(x.name)) && !!x.bw === !!orig.bodyweight);
+  const first = pool.filter((x) => x.muscles[0] === main), second = pool.filter((x) => x.muscles[0] !== main && x.muscles.includes(main));
+  // Home-friendly picks first, ones with demos next.
+  const rank = (x) => gear(x.name) * 2 + (Demo.kindFor(x.name) ? 0 : 1);
+  const all = [...first.sort((a, b) => rank(a) - rank(b)), ...second.sort((a, b) => rank(a) - rank(b))];
+  // Gym-only machines and barbells go last, and only when home options run short.
+  const home = all.filter((x) => !gear(x.name)), gym = all.filter((x) => gear(x.name));
+  const homeFirst = home.filter((x) => x.muscles[0] === main), gymFirst = gym.filter((x) => x.muscles[0] === main);
+  const close = [...homeFirst, ...gymFirst];
+  return (homeFirst.length >= 3 ? homeFirst : [...close, ...home.filter((x) => x.muscles[0] !== main)]).slice(0, 4);
+}
+function swapBlock(k, ex) {
+  if (swapOpen !== k) return "";
+  const [c, d, e] = k.split("-").map(Number), orig = exAt(d, e);
+  const list = swapChoices(ex, orig);
+  return `<div class="swap" role="group" aria-label="Do something else today"><div class="swap-top"><p class="swap-h">Do something else today. It works the same muscle: ${esc(plain((orig.muscles || [])[0] || "").toLowerCase())}.</p><button class="ghost" type="button" data-swap="${k}">Cancel</button></div>
+    ${ex.swapped ? `<button class="btn" type="button" data-swappick="${k}|">Back to ${esc(orig.name)}</button>` : ""}
+    ${list.length ? `<ul class="lib-list">${list.map((x) => `<li><button class="lib-item" type="button" data-swappick="${k}|${esc(x.name)}">${Poses.svg(x.name)}<span><b>${esc(x.name)}</b><small>${x.muscles.slice(0, 2).map((m) => esc(plain(m))).join(", ")}</small></span></button></li>`).join("")}</ul>` : `<p class="muted">No close match in the library.</p>`}</div>`;
 }
 /* ===== Library: add an exercise to a workout ===== */
 const AREAS = { Chest: ["Chest"], Back: ["Lats", "Upper Back", "Rear Delts", "Upper Traps", "Lower Back"], Shoulders: ["Front Delts", "Side Delts", "Rear Delts"], Arms: ["Biceps", "Triceps", "Forearms"], Legs: ["Quads", "Hamstrings", "Glutes", "Adductors", "Calves"], Core: ["Abs", "Obliques", "Lower Back"] };
@@ -1960,18 +2261,20 @@ function libraryBlock(w) {
 function renderProgram() { renderCycles(); renderDays(); renderUpNext(); renderPanel(); }
 
 /* ===== Progress view ===== */
+// Weights are saved as typed. A set logged in kg says so (un: "kg"); older sets are pounds.
+const inUnit = (w, un) => { const from = un === "kg" ? "kg" : "lb"; return !w || from === UNIT ? w : from === "kg" ? w * 2.20462 : w / 2.20462; };
 function collectLogs() {
   // Every logged set, from the program and from her own workouts.
   const logs = [];
   for (const [k, v] of Object.entries(S.sets)) {
     if (!v || !v.done) continue;
     const [, c, d, e, i] = k.split("-").map(Number);
-    const ex = exAt(d, e);
+    const ex = exAt(d, e, c);
     if (!ex) continue;
     const target = ex.sets[Math.min(i, ex.sets.length - 1)].rir;
-    logs.push({ ex: canon(ex.name), w: ex.bodyweight ? 0 : num(v.w), r: num(v.r), t: tankOf(v.t, target), at: v.at || 0, sess: `p-${c}-${d}`, wname: `${PROGRAM.days[d].name} (week ${c})` });
+    logs.push({ ex: canon(ex.name), w: ex.bodyweight ? 0 : inUnit(num(v.w), v.un), r: num(v.r), t: tankOf(v.t, target), at: v.at || 0, key: k, sess: `p-${c}-${d}`, wname: `${PROGRAM.days[d].name} (week ${c})` });
   }
-  for (const s of S.sessions) for (const x of s.sets || []) logs.push({ ex: canon(x.ex), w: BW.has(canon(x.ex)) ? 0 : num(x.w), r: num(x.r), t: tankOf(x.t, CUSTOM_RIR), at: s.date, sess: s.id, wname: s.name });
+  for (const s of S.sessions) for (const x of s.sets || []) logs.push({ ex: canon(x.ex), w: BW.has(canon(x.ex)) ? 0 : inUnit(num(x.w), s.un), r: num(x.r), t: tankOf(x.t, CUSTOM_RIR), at: s.date, sess: s.id, wname: s.name });
   return logs;
 }
 /* ===== Suggestions =====
@@ -2161,7 +2464,8 @@ function renderMine() {
         const prev = lastCustom(ex.name);
         const prevW = i > 0 ? (S.active.entries[`a-${e}-${i - 1}`]?.w || "") : "";
         const isBw = ex.bw || BW.has(canon(ex.name)), sg = suggest(ex.name, ex.reps, CUSTOM_RIR, isBw);
-        return setRow({ key, done: !!v.done, w: v.w, r: v.r, t: v.t, rir: CUSTOM_RIR, sug: sugText(sg, CUSTOM_RIR), phW: sg?.w ? fmt(sg.w) : prev?.w || prevW, phR: sg?.r || prev?.r, copied: v.copied, bw: isBw,
+        const curI = Array.from({ length: n }, (_, j) => !!S.active.entries[`a-${e}-${j}`]?.done).indexOf(false);
+        return setRow({ key, cur: i === curI, pr: v.pr, done: !!v.done, w: v.w, r: v.r, t: v.t, rir: CUSTOM_RIR, sug: sugText(sg, CUSTOM_RIR), phW: sg?.w ? fmt(sg.w) : prev?.w || prevW, phR: sg?.r || prev?.r, copied: v.copied, bw: isBw,
           label: `${i >= ex.sets ? "Extra set" : "Set " + (i + 1)}${ex.reps ? `, ${esc(ex.reps)} reps` : ""}`, aria: `${ex.name} set ${i + 1}`,
           rm: i >= ex.sets && i === n - 1 ? "a:" + e : "" });
       }).join("") + `<button class="addset" type="button" data-addset="a:${e}">+ Add a set</button>`;
@@ -2247,8 +2551,8 @@ try { canUndo = !!localStorage.getItem(UNDO_KEY); } catch (e) {}
 function renderFoot() {
   $("sync").textContent = restoreMsg || (!canStore && syncMode !== "account" ? "This browser isn't letting the page save. Your sets will be lost when you close it. Try opening the link in Safari." : syncLost ? "Saving to your Claude account stopped working, so progress is now saved on this device only." : syncMode === "account"
     ? "Your progress is saved to your Claude account, so it follows you to any device where you're signed in."
-    : STANDALONE ? "Your progress is saved on this phone, in this browser. Add the page to your Home Screen so the phone keeps it, and tap Back up now and then to keep a copy."
-    : downloads ? "Your progress is saved on this device. Tap Back up now and then to keep a copy." : "Your progress is saved on this device.");
+    : STANDALONE ? "Your progress is saved on this phone, in this browser. Add the page to your Home Screen so the phone keeps it. Tap Back up every few weeks to keep a copy."
+    : downloads ? "Your progress is saved on this device. Tap Back up every few weeks to keep a copy." : "Your progress is saved on this device.");
   let a = "";
   const every = syncMode === "account" ? " on all your devices" : "";
   if (pendingRestore) a = `<button class="btn" type="button" data-act="restore-no">Cancel</button><button class="btn main" type="button" data-act="restore-yes">Replace my progress</button>`;
@@ -2282,7 +2586,7 @@ function renderAll() {
   const ae = document.activeElement;
   const fid = ae && ae.id;
   const sel = ae && typeof ae.selectionStart === "number" ? [ae.selectionStart, ae.selectionEnd] : null;
-  const ATTRS = ["lib", "libarea", "libsets", "librir", "info", "unit", "toggle", "day", "cycle", "step", "addset", "skip", "date", "ex", "act", "cal", "goto"];
+  const ATTRS = ["lib", "libarea", "libsets", "librir", "info", "unit", "toggle", "day", "cycle", "step", "addset", "skip", "date", "ex", "act", "cal", "goto", "swap", "bump"];
   const attr = ae && ae.dataset ? ATTRS.find((a) => ae.dataset[a] !== undefined) : null;
   const q = (sel) => { try { return document.querySelector(sel); } catch (e) { return null; } };
   const fsel = attr ? `[data-${attr}="${CSS.escape(ae.dataset[attr])}"]${ae.dataset.id ? `[data-id="${CSS.escape(ae.dataset.id)}"]` : ""}` : null;
@@ -2299,6 +2603,7 @@ function renderAll() {
 function renderAllInner() {
   LOGS = null; UNIT = S.unit === "kg" ? "kg" : "lb";
   renderTabs();
+  document.body.classList.toggle("returning", Object.values(S.sets).some((v) => v && v.done) || S.sessions.length > 0);
   if (tab === "program") renderProgram();
   if (tab === "progress") renderProgress();
   if (tab === "mine") renderMine();
@@ -2358,19 +2663,49 @@ function toggle(key) {
     if (bad || !num(v.r)) { v.done = false; hintKey = key; hintMsg = bad; renderAll(); document.getElementById("r-" + key)?.focus(); return; }
     if (copied) v.copied = true; else delete v.copied;
     v.at = Date.now(); lastCheck = { key, t: Date.now() };
-  } else delete v.copied;
+    if (UNIT === "kg") v.un = "kg"; else delete v.un;
+    if (isBest(key, v)) v.pr = true; else delete v.pr;
+    swapOpen = null;
+  } else { delete v.copied; delete v.pr; }
   hintKey = null; hintMsg = "";
   touch(); renderAll();
   document.querySelector(`[data-toggle="${key}"]`)?.focus({ preventScroll: true });
   announce(key);
-  if (S.sets[key]?.done || (key.startsWith("a-") && S.active?.entries?.[key]?.done)) { Rest.start(); nextSet(key); } else Rest.stop();
+  const allNow = pk ? (() => { const st = dayStatus(pk[1], pk[2]); return st.total && st.done === st.total; })() : (S.active && (() => { const t = activeTally(); return t.done === t.total; })());
+  if ((S.sets[key]?.done || (key.startsWith("a-") && S.active?.entries?.[key]?.done)) && !allNow) { Rest.start(); nextSet(key); } else Rest.stop();
   if (pk && !dayWas && v.done) {
     const st = dayStatus(pk[1], pk[2]);
-    if (st.total && st.done === st.total) celebrate(cycleComplete(pk[1]) ? { big: `Week ${pk[1]} complete!`, small: pk[1] === PROGRAM.cycles ? "That's the whole program. Amazing work." : "A whole week of workouts. Amazing." } : { big: `${PROGRAM.days[pk[2]].name} done!`, small: "Great job. See you next workout." });
+    if (st.total && st.done === st.total) celebrate({ ...(cycleComplete(pk[1]) ? { big: `Week ${pk[1]} complete!`, small: pk[1] === PROGRAM.cycles ? "That's the whole program. Amazing work." : "A whole week of workouts. Amazing." } : { big: `${PROGRAM.days[pk[2]].name} done!`, small: "Great job. See you next workout." }), stats: dayStats(pk[1], pk[2]) });
   }
 }
+/* ===== New bests: beat every earlier set of the same exercise ===== */
+function exForKey(key) {
+  const p = key.split("-");
+  if (p[0] === "p") { const ex = exAt(+p[2], +p[3], +p[1]); return ex && { name: ex.name, bw: !!ex.bodyweight }; }
+  const ex = S.active?.workout.exercises[+p[1]]; return ex && { name: ex.name, bw: !!ex.bw || BW.has(canon(ex.name)) };
+}
+const score = (w, r, bw) => (bw || !w ? r : e1rm(w, r));
+function isBest(key, v) {
+  const ex = exForKey(key); if (!ex) return false;
+  const w = ex.bw ? 0 : inUnit(num(v.w), v.un), r = num(v.r); if (!r) return false;
+  const kind = (x) => (ex.bw || !x ? 0 : 1), mine = score(w, r, ex.bw);
+  const when = v.at || Date.now();
+  const prior = collectLogs().filter((l) => l.ex === canon(ex.name) && l.key !== key && l.r > 0 && (!l.at || l.at <= when) && kind(l.w) === kind(w));
+  // Sets done earlier in an open custom workout count too.
+  if (key.startsWith("a-")) for (const [k2, v2] of Object.entries(S.active.entries)) if (k2 !== key && v2.done && exForKey(k2)?.name === ex.name) prior.push({ w: ex.bw ? 0 : inUnit(num(v2.w), v2.un), r: num(v2.r) });
+  const same = prior.filter((l) => kind(l.w) === kind(w));
+  if (!same.length) return false;
+  return mine > Math.max(...same.map((l) => score(l.w, l.r, ex.bw))) + 0.01;
+}
+function dayStats(c, d) {
+  let sets = 0, lifted = 0, bests = 0;
+  for (const { e, ex } of dayEx(c, d)) for (let i = 0; i < setCount(c, d, e); i++) { const v = S.sets[pKey(c, d, e, i)]; if (!v?.done) continue; sets++; if (!ex.bodyweight) lifted += num(v.w) * num(v.r); if (v.pr) bests++; }
+  return statRow(sets, lifted, bests);
+}
+const statRow = (sets, lifted, bests) => [[String(sets), sets === 1 ? "set" : "sets"], ...(lifted ? [[Math.round(lifted).toLocaleString(), `${UNIT} lifted`]] : []), ...(bests ? [[String(bests), bests === 1 ? "new best" : "new bests"]] : [])];
 /* ===== Celebration: confetti and a small card ===== */
-function celebrate({ big, small }) {
+function celebrate({ big, small, stats }) {
+  Rest.stop();
   document.querySelector(".celebrate")?.remove();
   const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const colors = ["var(--accent)", "var(--done)", "#f2b134", "#ef6f8e", "#4fb3e8"];
@@ -2381,7 +2716,7 @@ function celebrate({ big, small }) {
   el.className = "celebrate";
   el.innerHTML = `<div class="confetti" aria-hidden="true">${calm || want3d ? "" : flat()}</div>
     <div class="cele-card" role="status"><svg viewBox="0 0 48 48" aria-hidden="true"><path class="tro" d="M14 8h20v8a10 10 0 0 1-20 0zM14 11H8a6 6 0 0 0 7 9M34 11h6a6 6 0 0 1-7 9M24 26v8M17 40h14l-2-6H19z"/></svg>
-    <div><strong>${esc(big)}</strong><span>${esc(small)}</span></div><button class="ghost" type="button" data-cele-close aria-label="Close">✕</button></div>`;
+    <div><strong>${esc(big)}</strong><span>${esc(small)}</span>${stats ? `<dl class="cele-stats">${stats.map(([n, l]) => `<div${/best/.test(l) ? ' class="best"' : ""}><dt>${esc(l)}</dt><dd>${esc(n)}</dd></div>`).join("")}</dl>` : ""}</div><button class="ghost" type="button" data-cele-close aria-label="Close">✕</button></div>`;
   document.body.appendChild(el);
   // 3D burst when the library is already loaded; otherwise (or if it can't start) the flat confetti.
   if (want3d && !Scene3D.burst(el)) el.querySelector(".confetti").innerHTML = flat();
@@ -2396,7 +2731,7 @@ function announce(key) {
 }
 function applyBackup(data) {
   const t = Date.now(); S = data; S.updatedAt = t; S.resetAt = t;
-  for (const v of Object.values(S.sets)) v.u = t; for (const x of [...S.custom, ...S.sessions]) x.u = t; if (S.active) S.active.u = t;
+  for (const v of Object.values(S.sets)) v.u = t; for (const x of [...S.custom, ...S.sessions, ...Object.values(S.swap || {}), ...Object.values(S.addEx || {}).flat()]) x.u = t; if (S.active) S.active.u = t;
   saveLocal(); pushRemote();
 }
 const tooFast = () => Date.now() - confirmShownAt < 600;
@@ -2430,6 +2765,31 @@ document.addEventListener("click", async (ev) => {
       else { idx = activeCount(+k) - 1; delete S.active.entries[`a-${k}-${idx}`]; S.active.u = Date.now(); }
       if (cur - 1) map[k] = cur - 1; else delete map[k];
     }
+    touch(); renderAll(); return;
+  }
+  if (d.swap) { swapOpen = swapOpen === d.swap ? null : d.swap; renderAll(); return; }
+  if (d.swappick !== undefined) {
+    const [k, name] = d.swappick.split("|"), x = LIBRARY.find((y) => y.name === name), [sc, sd, se] = k.split("-").map(Number);
+    const n0 = setCount(sc, sd, se), keys = Array.from({ length: n0 }, (_, i) => pKey(sc, sd, se, i));
+    if (keys.some((kk) => S.sets[kk]?.done)) { swapOpen = null; renderAll(); return; }
+    // Numbers typed for the old exercise don't belong to the new one.
+    for (const kk of keys) { const v = S.sets[kk]; if (v && (v.w || v.r || v.t)) { delete v.w; delete v.r; delete v.t; delete v.copied; v.u = Date.now(); } }
+    S.swap[k] = x ? { name: x.name, muscles: x.muscles, ...(x.bw ? { bw: true } : {}), ...(x.side ? { side: true } : {}), u: Date.now() } : { name: "", muscles: [], u: Date.now() };
+    swapOpen = null; if (openDemo) openDemo = null; touch(); renderAll();
+    document.querySelector(`[data-exkey="${k}"] .ex-name`)?.closest("li")?.scrollIntoView({ block: "nearest" });
+    return;
+  }
+  if (d.bump) {
+    const [key, f, dir] = d.bump.split("|"), el = document.getElementById(`${f}-${key}`), v = entryFor(key);
+    const base = num(el?.value) || num(el?.getAttribute("placeholder")) || 0;
+    // Weights move along the sizes home dumbbells come in; never down to zero.
+    const ladder = f === "r" ? null : UNIT === "kg" ? [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 12, 14, 16, 18, 20, 22, 24, 26, 28, 30, 32.5, 35, 37.5, 40, 45, 50] : [2.5, 5, 7.5, 10, 12.5, 15, 17.5, 20, 25, 30, 35, 40, 45, 50, 55, 60, 65, 70, 75, 80, 90, 100];
+    let nv;
+    if (!ladder) nv = Math.max(1, Math.round(base) + +dir);
+    else if (+dir > 0) nv = ladder.find((x) => x > base + 1e-9) ?? Math.round((base + (UNIT === "kg" ? 5 : 10)) * 10) / 10;
+    else nv = [...ladder].reverse().find((x) => x < base - 1e-9) ?? ladder[0];
+    v[f] = String(nv);
+    delete v.copied; v.u = Date.now(); if (key.startsWith("a-")) S.active.u = v.u;
     touch(); renderAll(); return;
   }
   if (d.lib) {
@@ -2495,9 +2855,10 @@ document.addEventListener("click", async (ev) => {
       confirmDel = null;
       const sets = [];
       S.active.workout.exercises.forEach((ex, e) => { for (let i = 0; i < activeCount(e); i++) { const v = S.active.entries[`a-${e}-${i}`]; if (v && v.done) sets.push({ ex: ex.name, w: v.w || "", r: v.r || "", ...(v.t ? { t: v.t } : {}) }); } });
-      if (sets.length) S.sessions.push({ id: uid(), name: S.active.workout.name, date: Date.now(), sets });
+      if (sets.length) S.sessions.push({ id: uid(), name: S.active.workout.name, date: Date.now(), sets, ...(UNIT === "kg" ? { un: "kg" } : {}) });
       savedMsg = sets.length ? `Saved: ${S.active.workout.name}, ${sets.length} set${sets.length === 1 ? "" : "s"}.` : "Nothing was logged, so nothing was saved.";
-      if (sets.length) celebrate({ big: `${S.active.workout.name} done!`, small: `${sets.length} set${sets.length === 1 ? "" : "s"} logged. Nice work.` });
+      if (sets.length) { const bw = (n) => BW.has(canon(n)) || S.active.workout.exercises.some((x) => x.name === n && x.bw); const lifted = sets.reduce((a, x) => a + (bw(x.ex) ? 0 : num(x.w) * num(x.r)), 0), bests = Object.values(S.active.entries).filter((v) => v.done && v.pr).length;
+        celebrate({ big: `${S.active.workout.name} done!`, small: "Nice work.", stats: statRow(sets.length, lifted, bests) }); }
       S.active = null; S.resetActive = Date.now(); touch(); break;
     }
     case "backup":
@@ -2557,6 +2918,7 @@ document.addEventListener("input", (ev) => {
     const val = el.value.trim();
     if (val) v[el.dataset.f] = val; else delete v[el.dataset.f];
     if (v.copied) { delete v.copied; el.closest(".set")?.querySelector(".set-note")?.remove(); }
+    if (v.done) { const was = !!v.pr; if (isBest(el.dataset.key, v)) v.pr = true; else delete v.pr; if (was !== !!v.pr) setTimeout(renderAll, 0); }
     v.u = Date.now(); if (el.dataset.key.startsWith("a-")) S.active.u = v.u;
     touch();
   }
@@ -2630,13 +2992,19 @@ const Theme = (() => {
   function inkFor(hex, dark) {
     const [h, s0, l0] = toHsl(hex), s = Math.min(s0, 0.85), bg = dark ? "#1e1a28" : "#ffffff";
     let l = dark ? Math.max(l0, 0.7) : Math.min(l0, 0.5), out = fromHsl(h, s, l);
-    for (let i = 0; i < 40 && ratio(out, bg) < 4.6; i++) { l += dark ? 0.02 : -0.02; out = fromHsl(h, s, Math.min(0.95, Math.max(0.08, l))); }
+    for (let i = 0; i < 40 && ratio(out, bg) < 5.2; i++) { l += dark ? 0.02 : -0.02; out = fromHsl(h, s, Math.min(0.95, Math.max(0.08, l))); }
     return out;
   }
   let cur = null;
   function apply() {
     const st = root.style;
-    if (!cur) { ["--accent", "--accent-ink", "--accent-soft", "--on-accent"].forEach((p) => st.removeProperty(p)); return; }
+    const meta = document.querySelector('meta[name="theme-color"]');
+    if (!cur) { ["--accent", "--accent-ink", "--accent-soft", "--on-accent", "--best", "--best-ink", "--best-soft"].forEach((p) => st.removeProperty(p)); if (meta) meta.content = "#6d3fd1"; return; }
+    if (meta) meta.content = cur;
+    // Gold marks new bests; with a yellow or orange theme, use teal so they still stand out.
+    const hue = toHsl(cur)[0];
+    if (hue >= 25 && hue <= 80) { st.setProperty("--best", isDark() ? "#4fd1c0" : "#0f8a7e"); st.setProperty("--best-ink", isDark() ? "#7fe3d6" : "#0b6158"); st.setProperty("--best-soft", isDark() ? "#123a36" : "#d8f3ef"); }
+    else ["--best", "--best-ink", "--best-soft"].forEach((p) => st.removeProperty(p));
     const dark = isDark(), acc = fillFor(cur, dark), ink = inkFor(cur, dark);
     st.setProperty("--accent", acc); st.setProperty("--accent-ink", ink);
     st.setProperty("--accent-soft", `color-mix(in srgb, ${acc} ${dark ? 24 : 13}%, var(--surface))`);

@@ -588,6 +588,9 @@ canvas:focus-visible, summary:focus-visible, .view:focus-visible { outline: 2px 
 .install p { margin: 6px 0 0; }
 .share-ic { display: inline-block; width: 1.15em; height: 1.15em; vertical-align: -0.2em; fill: none; stroke: var(--accent-ink); stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; }
 .install-actions { display: flex; gap: 8px; flex-wrap: wrap; }
+/* Phone app feel: dragging or holding on text should scroll, not highlight it. */
+body { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; -webkit-tap-highlight-color: transparent; }
+input, textarea { -webkit-user-select: text; user-select: text; }
 </style>
 </head>
 <body>

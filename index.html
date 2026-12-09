@@ -596,6 +596,11 @@ input, textarea { -webkit-user-select: text; user-select: text; }
 .finish-early .finish-btn { align-self: center; min-height: 44px; }
 .finish-early.ask { margin: 0 16px 12px; padding: 12px; border-radius: 14px; background: var(--accent-soft); }
 .finish-early.ask p { margin: 0; }
+
+.head-right { display: flex; flex-direction: column; align-items: flex-end; gap: 8px; }
+.finish-btn { font: inherit; font-size: 0.95rem; font-weight: 700; min-height: 44px; padding: 0 16px; border-radius: 22px; border: 1.5px solid var(--accent-ink); background: var(--surface); color: var(--accent-ink); cursor: pointer; }
+.finish-btn[aria-expanded="true"] { background: var(--accent-soft); }
+.finish-early.ask { margin: 12px 16px 0; padding: 12px; border-radius: 14px; background: var(--accent-soft); display: flex; flex-direction: column; gap: 10px; }
 </style>
 </head>
 <body>
@@ -1812,6 +1817,7 @@ const Coach = (() => {
 /* ===== Saved state =====
    One object per person. Kept in this browser, and also in the person's
    Claude account when the page is allowed to save there. */
+const BUILD = "261209130130";
 const KEY = "wp:v2:" + PROGRAM.name;
 const OLD_KEY = "wp:" + PROGRAM.name;
 function blank() { return { v: 2, addEx: {}, addSeq: 0, unit: "lb", unitAt: 0, updatedAt: 0, resetAt: 0, sets: {}, extra: {}, custom: [], sessions: [], gone: [], active: null, swap: {} }; }
@@ -2201,18 +2207,19 @@ function renderPanel() {
     return head + swapBlock(xKey(cycle, day, e), ex) + `<div class="sets">${sets}</div></li>`;
   }).join("");
   const fk = `${cycle}-${day}`, left = st.total - st.done;
-  const early = !doneNow && st.done > 0 ? (finishAsk === fk
-    ? `<div class="finish-early ask" role="group" aria-label="Finish workout early"><p>Finish now? The ${left} set${left === 1 ? "" : "s"} you haven't done will be left out. You can still go back and log them.</p><div class="row-actions"><button class="btn" type="button" data-fin="no">Keep going</button><button class="btn main" type="button" data-fin="yes">Finish workout</button></div></div>`
-    : `<div class="finish-early"><button class="ghost finish-btn" type="button" data-fin="ask">Finish workout early</button></div>`) : "";
+  const canFinish = !doneNow && st.done > 0;
+  const finBtn = canFinish ? `<button class="finish-btn" type="button" data-fin="${finishAsk === fk ? "no" : "ask"}" aria-expanded="${finishAsk === fk}">Finish workout</button>` : "";
+  const early = canFinish && finishAsk === fk
+    ? `<div class="finish-early ask" role="group" aria-label="Finish workout"><p><b>Finish now?</b> ${left} set${left === 1 ? " isn't" : "s aren't"} done yet. They'll be left out, and you can still go back and log them later.</p><div class="row-actions"><button class="btn" type="button" data-fin="no">Keep going</button><button class="btn main" type="button" data-fin="yes">Finish workout</button></div></div>` : "";
   const where = w.where ? ", " + esc(w.where) : "";
   $("panel").innerHTML = `<div class="panel-head"><div><h2 class="h-info">${esc(w.name)} ${infoBtn("howto", "How to do and log this workout")}</h2><div class="where">Week ${cycle}, day ${day + 1}${where}</div></div>
-      <span class="progress${doneNow ? " complete" : ""}">${ring(st.done, st.total)}<span>${doneNow ? "Done" : `${st.done} / ${st.total} sets`}</span></span></div>
+      <div class="head-right"><span class="progress${doneNow ? " complete" : ""}">${ring(st.done, st.total)}<span>${doneNow ? "Done" : `${st.done} / ${st.total} sets`}</span></span>${finBtn}</div></div>
+    ${early}
     ${doneNow ? `<p class="cheer">Workout done! Great job.</p>` : ""}
     ${tipBox("howto")}
     ${targets(dayEx(cycle, day).filter(({ e, ex }) => !Array.from({ length: ex.sets.length }, (_, i) => S.sets[pKey(cycle, day, e, i)]).some((v) => v?.skip)).map(({ e, ex }) => ({ muscles: ex.muscles, sets: setCount(cycle, day, e) })))}
     <ol class="ex">${items}</ol>
     ${libraryBlock(w)}
-    ${early}
     <div class="panel-foot">${prev}${next}</div>`;
 }
 // Shaded body outline plus a short list of the muscles a workout works.
@@ -3045,6 +3052,39 @@ renderSaveWarn();
   window.addEventListener("appinstalled", () => box.remove());
   const anchor = document.getElementById("savewarn");
   anchor.parentNode.insertBefore(box, anchor.nextSibling);
+})();
+
+/* ===== Updates: the home-screen app picks up new versions by itself ===== */
+(function () {
+  if (!STANDALONE || !/^\d{6,}$/.test(BUILD)) return;
+  let busy = false, last = 0;
+  async function check(force) {
+    if (busy || (!force && Date.now() - last < 60000)) return;
+    busy = true; last = Date.now();
+    try {
+      const r = await fetch("version.json?t=" + Date.now(), { cache: "no-store" });
+      if (!r.ok) return;
+      const v = await r.json();
+      if (v && /^\d{6,}$/.test(String(v.build)) && String(v.build) !== BUILD) {
+        const ae = document.activeElement, typing = ae && /^(INPUT|TEXTAREA)$/.test(ae.tagName);
+        // Reload once per new version; if a stale copy keeps coming back, don't loop.
+        let tried = null; try { tried = sessionStorage.getItem("wp:upd"); } catch (e) {}
+        if (tried === String(v.build)) return;
+        saveLocal();
+        if (!typing) { try { sessionStorage.setItem("wp:upd", String(v.build)); } catch (e) {} location.reload(); }
+        else if (!document.getElementById("upd")) {
+          const b = document.createElement("div"); b.id = "upd"; b.className = "nudge"; b.setAttribute("role", "status");
+          b.innerHTML = `<span>A new version is ready.</span><button class="btn main" type="button">Update</button>`;
+          b.querySelector("button").onclick = () => { saveLocal(); try { sessionStorage.setItem("wp:upd", String(v.build)); } catch (e) {} location.reload(); };
+          document.querySelector(".wrap").prepend(b);
+        }
+      }
+    } catch (e) {} finally { busy = false; }
+  }
+  document.addEventListener("visibilitychange", () => { if (document.visibilityState === "visible") check(true); });
+  window.addEventListener("pageshow", () => check(true));
+  setInterval(() => { if (document.visibilityState === "visible") check(false); }, 5 * 60000);
+  setTimeout(() => check(true), 3000);
 })();
 
 

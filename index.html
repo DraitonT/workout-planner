@@ -2985,15 +2985,28 @@ renderSaveWarn();
   const box = document.createElement("section");
   box.className = "install"; box.setAttribute("aria-label", "Add to Home Screen");
   const SHARE = `<svg class="share-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4M6 11H5v9h14v-9h-1"/></svg>`;
+  // Steps differ by browser, so say the ones that browser actually has.
+  const browser = ios ? (/CriOS/.test(ua) ? "ios-chrome" : /FxiOS/.test(ua) ? "ios-firefox" : /EdgiOS/.test(ua) ? "ios-edge" : /OPiOS|OPT\//.test(ua) ? "ios-other" : "ios-safari")
+    : /SamsungBrowser/.test(ua) ? "samsung" : /Firefox/.test(ua) ? "android-firefox" : /EdgA/.test(ua) ? "android-edge" : "android-chrome";
+  const STEPS = {
+    "ios-safari": [`Tap the Share button ${SHARE} at the bottom. If you only see a menu button <b>≡</b> or <b>⋯</b>, tap that, then tap <b>Share</b>.`, "Tap <b>View More</b> if you need to, then tap <b>Add to Home Screen</b>.", "Tap <b>Add</b>."],
+    "ios-chrome": [`Tap the Share button ${SHARE} at the top right, next to the address.`, "Scroll down and tap <b>Add to Home Screen</b>.", "Tap <b>Add</b>."],
+    "ios-firefox": ["Tap the menu button <b>⋯</b> at the bottom, then tap <b>Share</b>.", "Tap <b>View More</b> if you need to, then tap <b>Add to Home Screen</b>.", "Tap <b>Add</b>."],
+    "ios-edge": ["Tap the menu button <b>⋯</b> at the bottom, then tap <b>Share</b>.", "Tap <b>View More</b> if you need to, then tap <b>Add to Home Screen</b>.", "Tap <b>Add</b>."],
+    "ios-other": ["On iPhone, this works best in Safari. Tap Copy link, open Safari, and paste it in."],
+    "samsung": ["Tap the menu button <b>≡</b> at the bottom right.", "Tap <b>Add page to</b>, then <b>Home screen</b>.", "Tap <b>Add</b>."],
+    "android-firefox": ["Tap the menu button <b>⋮</b>.", "Tap <b>Install</b> or <b>Add to Home screen</b>.", "Tap <b>Add</b>."],
+    "android-edge": ["Tap the menu button <b>⋯</b> at the bottom.", "Tap <b>Add to phone</b> or <b>Add to Home screen</b>.", "Tap <b>Add</b>."],
+    "android-chrome": ["Tap the menu button <b>⋮</b> at the top right.", "Tap <b>Install app</b> or <b>Add to Home screen</b>.", "Tap <b>Install</b> or <b>Add</b>."],
+  };
   const paint = () => {
     if (inApp) {
-      box.innerHTML = `<div class="install-body"><strong>Open this in Safari first</strong><p>You're inside another app, which can't add it to your Home Screen. Tap the Share button or the compass and choose <b>Open in Safari</b>. Or copy the link and paste it into Safari.</p></div><div class="install-actions"><button class="btn main" type="button" data-copy="1">Copy link</button><button class="ghost" type="button" data-install="no">Not now</button></div>`;
+      box.innerHTML = `<div class="install-body"><strong>Open this in ${ios ? "Safari" : "your browser"} first</strong><p>You're inside another app, which can't add it to your Home Screen. Tap its Share or menu button and choose <b>Open in ${ios ? "Safari" : "browser"}</b>. Or copy the link and paste it into ${ios ? "Safari" : "your browser"}.</p></div><div class="install-actions"><button class="btn main" type="button" data-copy="1">Copy link</button><button class="ghost" type="button" data-install="no">Not now</button></div>`;
       return;
     }
-    box.innerHTML = `<div class="install-body"><strong>Keep this on your phone like an app</strong>` + (ios
-      ? `<ol><li>Open this page in Safari. At the bottom, tap the Share button ${SHARE}. If you only see a menu button <b>≡</b> or three dots <b>⋯</b>, tap that, then tap <b>Share</b>.</li><li>Tap <b>View More</b> if you need to, then tap <b>Add to Home Screen</b>.</li><li>Tap <b>Add</b>. Open Workouts from your Home Screen from now on.</li></ol>`
-      : deferred ? `<p>One tap puts a Workouts icon on your Home Screen.</p>` : `<ol><li>Tap the three dots <b>⋮</b> at the top right.</li><li>Tap <b>Install app</b> or <b>Add to Home screen</b>.</li></ol>`)
-      + `</div><div class="install-actions">${!ios && deferred ? `<button class="btn main" type="button" data-install="yes">Add to Home Screen</button>` : ""}<button class="ghost" type="button" data-install="no">Not now</button></div>`;
+    const steps = STEPS[browser], one = steps.length === 1;
+    box.innerHTML = `<div class="install-body"><strong>Keep this on your phone like an app</strong>` + (!ios && deferred ? `<p>One tap puts a Workouts icon on your Home Screen.</p>` : one ? `<p>${steps[0]}</p>` : `<ol>${steps.map((x) => `<li>${x}</li>`).join("")}</ol>`)
+      + `</div><div class="install-actions">${!ios && deferred ? `<button class="btn main" type="button" data-install="yes">Add to Home Screen</button>` : ""}${browser === "ios-other" ? `<button class="btn main" type="button" data-copy="1">Copy link</button>` : ""}<button class="ghost" type="button" data-install="no">Not now</button></div>`;
   };
   paint();
   box.addEventListener("click", async (ev) => {

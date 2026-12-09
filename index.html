@@ -1817,7 +1817,7 @@ const Coach = (() => {
 /* ===== Saved state =====
    One object per person. Kept in this browser, and also in the person's
    Claude account when the page is allowed to save there. */
-const BUILD = "261209130130";
+const BUILD = "261209144347";
 const KEY = "wp:v2:" + PROGRAM.name;
 const OLD_KEY = "wp:" + PROGRAM.name;
 function blank() { return { v: 2, addEx: {}, addSeq: 0, unit: "lb", unitAt: 0, updatedAt: 0, resetAt: 0, sets: {}, extra: {}, custom: [], sessions: [], gone: [], active: null, swap: {} }; }
@@ -1941,7 +1941,7 @@ function pullLocal() {
     S = merge(S, other); return true;
   } catch (e) { return false; }
 }
-function touch() { S.updatedAt = Date.now(); pullLocal(); saveLocal(); clearTimeout(saveTimer); saveTimer = setTimeout(pushRemote, 900); }
+function touch() { S.updatedAt = Date.now(); pullLocal(); saveLocal(); clearTimeout(saveTimer); saveTimer = setTimeout(pushRemote, STANDALONE && syncId ? 8000 : 900); }
 const stamp = (x) => +(x && (x.u || x.at || x.date)) || 0;
 // Combine two copies of the saved data without losing either side's entries.
 function merge(a, b) {
@@ -1977,6 +1977,57 @@ function merge(a, b) {
   if (out.active && stamp(out.active) < out.resetActive) out.active = null;
   return out;
 }
+/* ===== Private sync link (standalone only) =====
+   Progress is copied to a tiny store keyed by a long random id. The id lives in this
+   browser and in the link you copy, so no account or password is needed. */
+const SYNC_URL = "https://workout-sync.wp-14a651c7858b.workers.dev", SYNC_KEY = "wp:sync-id";
+const SYNC_ID_RE = /^[A-Za-z0-9_-]{32,64}$/;
+let syncId = null, syncAdopted = false, lastPushed = "";
+try { const v = localStorage.getItem(SYNC_KEY); if (v && SYNC_ID_RE.test(v)) syncId = v; } catch (e) {}
+try {
+  const m = location.hash.match(/^#sync=([A-Za-z0-9_-]{32,64})$/);
+  if (m) {
+    if (m[1] !== syncId) { syncId = m[1]; syncAdopted = true; try { localStorage.setItem(SYNC_KEY, syncId); } catch (e) {} }
+    history.replaceState(null, "", location.pathname + location.search);
+  }
+} catch (e) {}
+function newSyncId() { const a = new Uint8Array(24); crypto.getRandomValues(a); return btoa(String.fromCharCode(...a)).replace(/\+/g, "-").replace(/\//g, "_").replace(/=+$/, ""); }
+function syncLink() { return location.origin + location.pathname + "#sync=" + syncId; }
+function remoteDoc(id) {
+  const url = SYNC_URL + "/d/" + id;
+  const fail = () => { const x = new Error("offline"); x.code = "unavailable"; throw x; };
+  return {
+    async get() {
+      let r; try { r = await fetch(url, { cache: "no-store" }); } catch (e) { fail(); }
+      if (r.status === 404) return { exists: false, data: () => null };
+      if (!r.ok) fail();
+      let j; try { j = await r.json(); } catch (e) { fail(); }
+      return { exists: !!(j && j.data), data: () => j.data };
+    },
+    async set(obj) {
+      const body = JSON.stringify(obj);
+      if (body === lastPushed) return;
+      let r; try { r = await fetch(url, { method: "PUT", body, keepalive: body.length < 60000, headers: { "content-type": "application/json" } }); } catch (e) { fail(); }
+      if (!r.ok) fail();
+      lastPushed = body;
+    },
+  };
+}
+async function startCloud(attempt = 0) {
+  if (!syncId) return;
+  try {
+    dbDoc = remoteDoc(syncId);
+    await pullRemote();
+    syncReady = true; syncLost = false;
+    saveLocal(); renderAll();
+    if (syncAdopted) { syncAdopted = false; restoreMsg = "Sync is on. Your progress from your link is loaded."; }
+    await pushRemote();
+  } catch (e) {
+    dbDoc = null;
+    if (attempt < 5) setTimeout(() => startCloud(attempt + 1), 5000 * (attempt + 1)); else syncLost = true;
+    renderFoot();
+  }
+}
 async function pullRemote() {
   const snap = await dbDoc.get();
   if (snap.exists) S = merge(S, normalize(JSON.parse(JSON.stringify(snap.data()))));
@@ -1989,14 +2040,14 @@ async function pushRemote() {
     await pullRemote();
     saveLocal();
     await dbDoc.set(JSON.parse(JSON.stringify(S)));
-    syncMode = "account"; syncState = "account";
+    syncMode = STANDALONE ? "cloud" : "account"; syncState = "account"; syncLost = false;
   } catch (e) {
     if (e && e.code === "unavailable") writeAgain = true;
     else { dbDoc = null; syncMode = "local"; syncLost = true; if (e && e.code === "invalid_argument") syncState = "denied"; }
   }
   writing = false;
   renderFoot(); renderSaveWarn();
-  if (writeAgain && dbDoc) { writeAgain = false; setTimeout(pushRemote, 1500); }
+  if (writeAgain && dbDoc) { writeAgain = false; setTimeout(pushRemote, STANDALONE ? 20000 : 1500); }
 }
 // Where saving stands: "pending" until the account check finishes, then "account",
 // "signedout" (no Claude sign-in here), "denied" (signed in but this link is view-only).
@@ -2006,6 +2057,7 @@ const STANDALONE = !(window.claude && window.claude.use);
 if (STANDALONE) try { navigator.storage && navigator.storage.persist && navigator.storage.persist(); } catch (e) {}
 async function initSync(attempt = 0) {
   try {
+    if (STANDALONE) return startCloud();
     if (!window.claude || !window.claude.use) { syncState = "signedout"; return renderSaveWarn(); }
     const [user, db] = await Promise.all([window.claude.use("user"), window.claude.use("db")]);
     if (!user || !db) { syncState = "signedout"; return renderSaveWarn(); }
@@ -2577,12 +2629,12 @@ let confirmShownAt = 0, lastCheck = { key: null, t: 0 };
 const UNDO_KEY = KEY + ":undo", BK_KEY = KEY + ":backup";
 try { canUndo = !!localStorage.getItem(UNDO_KEY); } catch (e) {}
 function renderFoot() {
-  $("sync").textContent = restoreMsg || (!canStore && syncMode !== "account" ? "This browser isn't letting the page save. Your sets will be lost when you close it. Try opening the link in Safari." : syncLost ? "Saving to your Claude account stopped working, so progress is now saved on this device only." : syncMode === "account"
+  $("sync").textContent = restoreMsg || (!canStore && syncMode !== "account" ? "This browser isn't letting the page save. Your sets will be lost when you close it. Try opening the link in Safari." : syncLost ? (STANDALONE ? "Sync can't reach the internet right now, so progress is saved on this phone only. It will try again when you reopen the page." : "Saving to your Claude account stopped working, so progress is now saved on this device only.") : syncMode === "cloud" ? "Sync is on: your progress is saved here and also backed up online. Open your sync link on another phone to get it there." : syncMode === "account"
     ? "Your progress is saved to your Claude account, so it follows you to any device where you're signed in."
     : STANDALONE ? "Your progress is saved on this phone, in this browser. For the safest saving, put it on your Home Screen: tap Share, then Add to Home Screen. Tap Back up every few weeks to keep a copy."
     : downloads ? "Your progress is saved on this device. Tap Back up every few weeks to keep a copy." : "Your progress is saved on this device.");
   let a = "";
-  const every = syncMode === "account" ? " on all your devices" : "";
+  const every = syncMode === "account" || syncMode === "cloud" ? " on all your devices" : "";
   if (pendingRestore) a = `<button class="btn" type="button" data-act="restore-no">Cancel</button><button class="btn main" type="button" data-act="restore-yes">Replace my progress</button>`;
   else if (confirmReset) a = `<span class="muted">Erase every logged set and your own workouts${every}?</span><button class="btn" type="button" data-act="reset-no">Keep</button><button class="btn danger" type="button" data-act="reset-yes">Erase everything</button>`;
   else {
@@ -2594,12 +2646,17 @@ function renderFoot() {
   let nudge = "";
   try {
     const last = +localStorage.getItem(BK_KEY) || 0, has = Object.values(S.sets).some((v) => v && v.done) || S.sessions.length > 0;
-    if (STANDALONE && downloads && has && Date.now() - last > 7 * 864e5 && !pendingRestore && !confirmReset) nudge = `<div class="nudge"><span>${last ? "It's been a week since your last backup." : "You haven't backed up yet."} One tap keeps a copy safe.</span><button class="btn main" type="button" data-act="backup">Back up now</button></div>`;
+    if (STANDALONE && !syncId && has && !pendingRestore && !confirmReset) nudge = `<div class="nudge"><span>Keep your progress safe, even if you lose this phone. It takes one tap and needs no account.</span><button class="btn main" type="button" data-act="sync-on">Turn on sync</button></div>`;
+    else if (STANDALONE && !syncId && downloads && has && Date.now() - last > 7 * 864e5 && !pendingRestore && !confirmReset) nudge = `<div class="nudge"><span>${last ? "It's been a week since your last backup." : "You haven't backed up yet."} One tap keeps a copy safe.</span><button class="btn main" type="button" data-act="backup">Back up now</button></div>`;
   } catch (e) {}
   const box = $("foot-actions"), was = box.querySelector("details")?.open;
   const open = was || pendingRestore || confirmReset || canUndo || restoreMsg;
   const units = `<div class="units" role="group" aria-label="Weight units"><span>Weights in</span>${["lb", "kg"].map((u) => `<button class="pill" type="button" data-unit="${u}" aria-pressed="${UNIT === u}">${u}</button>`).join("")}</div>`;
-  box.innerHTML = nudge + `<details class="foot-more"${open ? " open" : ""}><summary>Settings and backup</summary>${units}<div class="row-actions">${a}</div></details>`;
+  let syncUi = "";
+  if (STANDALONE && !pendingRestore && !confirmReset) syncUi = syncId
+    ? `<p class="muted">Sync is on. Anyone with your sync link can see your workouts, so keep it private.</p><div class="row-actions"><button class="btn main" type="button" data-act="sync-copy">Copy my sync link</button><button class="ghost" type="button" data-act="sync-off">Stop syncing on this phone</button></div>`
+    : `<p class="muted">Sync saves a private copy online so a new phone or a cleared browser can't lose your progress. No account or password.</p><div class="row-actions"><button class="btn main" type="button" data-act="sync-on">Turn on sync</button></div>`;
+  box.innerHTML = nudge + `<details class="foot-more"${open ? " open" : ""}><summary>Settings and backup</summary>${units}${syncUi}<div class="row-actions">${a}</div></details>`;
 }
 
 /* ===== Render + events ===== */
@@ -2906,6 +2963,15 @@ document.addEventListener("click", async (ev) => {
       try { const dt = new Date(), p2 = (n) => String(n).padStart(2, "0"); await downloads.save({ filename: `workout-progress-${dt.getFullYear()}-${p2(dt.getMonth() + 1)}-${p2(dt.getDate())}.json`, data: JSON.stringify(S, null, 1) }); restoreMsg = "Backup saved."; try { localStorage.setItem(BK_KEY, String(Date.now())); } catch (e) {} }
       catch (e) { restoreMsg = "The backup wasn't saved. Try again when you're ready."; }
       break;
+    case "sync-on": syncId = newSyncId(); try { localStorage.setItem(SYNC_KEY, syncId); } catch (e) {} lastPushed = ""; startCloud(); restoreMsg = "Sync is on. Tap Copy my sync link and save it in Notes, so you can restore on a new phone."; break;
+    case "sync-copy": {
+      const link = syncLink();
+      try { if (navigator.share) { await navigator.share({ title: "My workout sync link", text: "Open this on a new phone to get my workouts back. Keep it private.", url: link }); restoreMsg = "Link shared. Keep it private."; }
+        else { await navigator.clipboard.writeText(link); restoreMsg = "Link copied. Paste it into Notes to keep it safe."; } }
+      catch (e) { if (e && e.name === "AbortError") break; try { await navigator.clipboard.writeText(link); restoreMsg = "Link copied. Paste it into Notes to keep it safe."; } catch (e2) { restoreMsg = "Couldn't copy it. Your link is: " + link; } }
+      break;
+    }
+    case "sync-off": syncId = null; dbDoc = null; syncReady = false; syncMode = "local"; try { localStorage.removeItem(SYNC_KEY); } catch (e) {} restoreMsg = "Sync is off on this phone. Your online copy is still there if you saved your link."; break;
     case "restore": $("restore-file").click(); return;
     case "restore-yes": if (pendingRestore) { try { localStorage.setItem(UNDO_KEY, JSON.stringify(S)); canUndo = true; } catch (e) { canUndo = false; } applyBackup(pendingRestore); pendingRestore = null; restoreMsg = "Progress restored from your backup." + (canUndo ? " Changed your mind? Tap Undo the reset." : ""); } break;
     case "restore-no": pendingRestore = null; restoreMsg = ""; break;

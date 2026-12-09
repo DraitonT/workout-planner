@@ -2977,10 +2977,16 @@ renderSaveWarn();
   const ua = navigator.userAgent || "", ios = /iPhone|iPad|iPod/.test(ua) || (/Macintosh/.test(ua) && navigator.maxTouchPoints > 1), android = /Android/.test(ua);
   if (installed || gone || !(ios || android)) return;
   let deferred = null;
+  // Opened inside another app's built-in browser (Google, Instagram, Facebook, Gmail, LINE...): no Home Screen option there.
+  const inApp = ios && (/GSA\/|FBAN|FBAV|Instagram|Line\/|Snapchat|Twitter|LinkedInApp|MicroMessenger|GoogleApp/i.test(ua) || !/Safari\//.test(ua) && !/CriOS|FxiOS|EdgiOS/.test(ua));
   const box = document.createElement("section");
   box.className = "install"; box.setAttribute("aria-label", "Add to Home Screen");
   const SHARE = `<svg class="share-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V4M8 8l4-4 4 4M6 11H5v9h14v-9h-1"/></svg>`;
   const paint = () => {
+    if (inApp) {
+      box.innerHTML = `<div class="install-body"><strong>Open this in Safari first</strong><p>You're inside another app, which can't add it to your Home Screen. Tap the Share button or the compass and choose <b>Open in Safari</b>. Or copy the link and paste it into Safari.</p></div><div class="install-actions"><button class="btn main" type="button" data-copy="1">Copy link</button><button class="ghost" type="button" data-install="no">Not now</button></div>`;
+      return;
+    }
     box.innerHTML = `<div class="install-body"><strong>Keep this on your phone like an app</strong>` + (ios
       ? `<ol><li>Tap the Share button ${SHARE} at the bottom of the screen. If you don't see it, tap the three dots <b>⋯</b> first.</li><li>Scroll down and tap <b>Add to Home Screen</b>.</li><li>Tap <b>Add</b>. Open Workouts from your Home Screen from now on.</li></ol>`
       : deferred ? `<p>One tap puts a Workouts icon on your Home Screen.</p>` : `<ol><li>Tap the three dots <b>⋮</b> at the top right.</li><li>Tap <b>Install app</b> or <b>Add to Home screen</b>.</li></ol>`)
@@ -2988,6 +2994,8 @@ renderSaveWarn();
   };
   paint();
   box.addEventListener("click", async (ev) => {
+    const cp = ev.target.closest("[data-copy]");
+    if (cp) { try { await navigator.clipboard.writeText(location.href.split("#")[0]); cp.textContent = "Copied. Paste it in Safari"; } catch (e) { cp.textContent = "Press and hold the address to copy"; } return; }
     const b = ev.target.closest("[data-install]"); if (!b) return;
     if (b.dataset.install === "yes" && deferred) { deferred.prompt(); try { await deferred.userChoice; } catch (e) {} deferred = null; }
     try { localStorage.setItem(DK, "1"); } catch (e) {}

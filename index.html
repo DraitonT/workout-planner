@@ -716,6 +716,37 @@ body.focus .wrap { padding-bottom: 24px; }
 body.focus .backhome { margin-top: 4px; }
 body.focus .targets { padding: 10px 12px; gap: 10px; }
 body.focus .bm3d-wrap, body.focus .bm-wrap { transform: none; }
+
+.hnext { margin: -4px 2px 0; font-size: 0.92rem; color: var(--muted); }
+.stat em { font-style: normal; font-size: 11.5px; font-weight: 600; margin-top: 2px; }
+.stat em.pos { color: var(--done); } .stat em.neg { color: var(--muted); }
+.hadd small { display: none; }
+.areas { display: grid; gap: 8px; }
+.ar-row { display: grid; grid-template-columns: 6em minmax(0, 1fr) 2em; gap: 8px; align-items: center; font-size: 13.5px; }
+.ar-row b { text-align: right; font-variant-numeric: tabular-nums; color: var(--muted); font-weight: 600; }
+.ar-track { position: relative; height: 12px; background: color-mix(in srgb, var(--accent-soft) 60%, var(--surface)); border-radius: 6px; overflow: hidden; }
+.ar-track i { position: absolute; top: 0; bottom: 0; }
+.ar-band { background: color-mix(in srgb, var(--accent) 16%, transparent); }
+.ar-fill { left: 0; background: var(--accent); border-radius: 6px; }
+.ar-last { width: 2px; background: var(--fg); opacity: .6; }
+.sidx { display: block; margin-top: 4px; }
+.cycles button, .cyc button, .weeks button { min-width: 44px; min-height: 44px; }
+
+.rng { margin: 0 0 4px; }
+.stl { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; }
+.stt { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 12px; display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.stt .stn { font-size: 12.5px; color: var(--muted); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.stt b { font-family: var(--font-display); font-size: 1.3rem; font-variant-numeric: tabular-nums; }
+.stt .stc { font-size: 11.5px; color: var(--muted); } .stt .stc.pos { color: var(--done); font-weight: 600; }
+.stt .spark { width: 100%; height: 36px; margin-top: 4px; }
+.chart .seg { margin-bottom: 10px; }
+
+.cele-pig { display: none; }
+.cele-card.pigged .cele-pig { display: block; width: 120px; height: 120px; flex: none; margin: -14px 0 -14px -10px; }
+.cele-card.pigged > svg { display: none; }
+.rt-pig { display: block; width: 52px; height: 52px; margin: -10px -4px -10px -10px; flex: none; }
+.rt-pig:empty { display: none; }
+.pig-cv { display: block; }
 </style>
 </head>
 <body>
@@ -1940,7 +1971,7 @@ const Coach = (() => {
 /* ===== Saved state =====
    One object per person. Kept in this browser, and also in the person's
    Claude account when the page is allowed to save there. */
-const BUILD = "261210020052";
+const BUILD = "261210034924";
 const KEY = "wp:v2:" + PROGRAM.name;
 const OLD_KEY = "wp:" + PROGRAM.name;
 function blank() { return { v: 2, addEx: {}, addSeq: 0, unit: "lb", unitAt: 0, updatedAt: 0, resetAt: 0, sets: {}, extra: {}, custom: [], sessions: [], gone: [], active: null, swap: {} }; }
@@ -2461,6 +2492,34 @@ function weekStreak(logs) {
   while (has(ws)) { n++; const p = new Date(ws); p.setDate(p.getDate() - 7); ws = p.getTime(); if (n > 520) break; }
   return n;
 }
+
+const BAND = [10, 20];
+function areaOf(ex) { const m = (MUSCLES.get(ex) || [])[0]; if (!m) return null; for (const a of Object.keys(AREAS)) if (AREAS[a].includes(m)) return a; return null; }
+function areaSets(logs, from, to) { const m = {}; for (const a of Object.keys(AREAS)) m[a] = 0; for (const l of logs) { if (l.at < from || l.at >= to) continue; const a = areaOf(l.ex); if (a) m[a]++; } return m; }
+function leastArea(logs) {
+  const wk0 = startOfWeek(Date.now()) - 36e5, now = areaSets(logs, wk0, Infinity), recent = areaSets(logs, Date.now() - 28 * 864e5, Infinity);
+  const cand = Object.keys(recent).filter((a) => recent[a] > 0).sort((a, b) => now[a] - now[b]);
+  return cand.length > 1 && now[cand[0]] < now[cand[cand.length - 1]] ? cand[0] : null;
+}
+function strengthStats(logs) {
+  const by = new Map();
+  for (const l of logs) { if (!l.w || !l.r) continue; const g = by.get(l.ex) || new Map(); const sc = e1rm(l.w, l.r); const o = g.get(l.sess) || { at: l.at, sc: 0 }; o.at = Math.max(o.at, l.at); o.sc = Math.max(o.sc, sc); g.set(l.sess, o); by.set(l.ex, g); }
+  const cut = Date.now() - 28 * 864e5; let since = [], recent = [];
+  for (const g of by.values()) {
+    const v = [...g.values()].sort((a, b) => a.at - b.at); if (v.length < 2) continue;
+    since.push((v[v.length - 1].sc - v[0].sc) / v[0].sc);
+    const before = v.filter((x) => x.at < cut), after = v.filter((x) => x.at >= cut);
+    if (before.length && after.length) recent.push((Math.max(...after.map((x) => x.sc)) - Math.max(...before.map((x) => x.sc))) / Math.max(...before.map((x) => x.sc)));
+  }
+  const avg = (a) => (a.length ? Math.round((a.reduce((x, y) => x + y, 0) / a.length) * 100) : null);
+  return { since: avg(since), recent: avg(recent), n: since.length };
+}
+function renderAreas(logs) {
+  if (!logs.length) return "";
+  const wk0 = startOfWeek(Date.now()) - 36e5, now = areaSets(logs, wk0, Infinity), last = areaSets(logs, wk0 - 7 * 864e5, wk0), top = 24;
+  const rows = Object.keys(now).map((a) => `<div class="ar-row"><span>${a}</span><div class="ar-track" role="img" aria-label="${a}: ${now[a]} sets this week, last week ${last[a]}"><i class="ar-band" style="left:${(BAND[0] / top) * 100}%;width:${((BAND[1] - BAND[0]) / top) * 100}%"></i><i class="ar-fill" style="width:${Math.min(100, (now[a] / top) * 100)}%"></i>${last[a] ? `<i class="ar-last" style="left:${Math.min(99, (last[a] / top) * 100)}%"></i>` : ""}</div><b>${now[a]}</b></div>`).join("");
+  return `<div class="chart"><h3>Sets this week by area</h3><div class="areas">${rows}</div><p class="muted">Shaded band is 10 to 20 sets. Tick is last week.</p></div>`;
+}
 function renderHome() {
   const logs = collectLogs(), byDate = workoutsByDate(logs), wk0 = startOfWeek(Date.now()), n = nextUp();
   let card;
@@ -2478,11 +2537,13 @@ function renderHome() {
   const lifted = wl.reduce((a, l) => a + (l.w || 0) * (l.r || 0), 0), streak = weekStreak(logs);
   let weeksDone = 0; for (let c = 1; c <= PROGRAM.cycles; c++) if (cycleComplete(c)) weeksDone++;
   const bests = Object.entries(S.sets).filter(([k, v]) => v && v.done && v.pr && k.startsWith("p-")).sort((a, b) => (b[1].at || 0) - (a[1].at || 0)).slice(0, 3).map(([k, v]) => { const [, c, d, e] = k.split("-").map(Number), ex = exAt(d, e, c); return ex ? `<li><b>${esc(ex.name)}</b><span>${ex.bodyweight ? "" : esc(String(v.w)) + " " + UNIT + " × "}${esc(String(v.r))}${v.at ? " · " + fmtDate(v.at) : ""}</span></li>` : ""; }).join("");
-  const nudge = STANDALONE && syncId && !lsGet("wp:sync-seen") ? `<div class="nudge"><span>Backed up online. Save your link to restore on a new phone.</span><button class="btn main" type="button" data-act="sync-copy">Save my link</button><button class="ghost" type="button" data-act="sync-ok">Got it</button></div>` : "";
+  const prevL = logs.filter((l) => l.at >= wk0 - 7 * 864e5 - 36e5 && l.at < wk0 - 36e5), prevLift = prevL.reduce((a, l) => a + (l.w || 0) * (l.r || 0), 0), dl = (a, b) => (b && a !== b ? `<em class="${a >= b ? "pos" : "neg"}">${a >= b ? "+" : "−"}${fmt(Math.abs(a - b))} vs last week</em>` : "");
+  const least = leastArea(logs), nextLine = logs.length ? `<p class="hnext">${wkWorkouts} workout${wkWorkouts === 1 ? "" : "s"} so far this week.${least ? ` ${least} is the least trained.` : ""}</p>` : "";
+  const nudge = STANDALONE && syncId && logs.length && !lsGet("wp:sync-seen") ? `<div class="nudge"><span>Backed up online. Save your link to restore on a new phone.</span><button class="btn main" type="button" data-act="sync-copy">Save my link</button><button class="ghost" type="button" data-act="sync-ok">Got it</button></div>` : "";
   $("view-home").innerHTML = `<div class="hhead"><h2 class="section-title">Home</h2><span class="muted">${new Date().toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" })}</span></div>
-    ${nudge}${card}
+    ${nudge}${card}${nextLine}
     <div><h2 class="section-title">This week</h2><div class="hweek" role="img" aria-label="Days you trained this week">${week}</div></div>
-    <div class="stats"><div class="stat"><b>${wkWorkouts}</b><span>Workouts this week</span></div><div class="stat"><b>${wl.length}</b><span>Sets this week</span></div><div class="stat"><b>${fmt(lifted)}</b><span>${UNIT} lifted this week</span></div><div class="stat"><b>${streak}</b><span>${streak === 1 ? "Week" : "Weeks"} in a row</span></div></div>
+    ${logs.length ? `<div class="stats"><div class="stat"><b>${wkWorkouts}</b><span>Workouts</span></div><div class="stat"><b>${wl.length}</b><span>Sets</span>${dl(wl.length, prevL.length)}</div><div class="stat"><b>${fmt(lifted)}</b><span>${UNIT} lifted</span>${dl(lifted, prevLift)}</div><div class="stat"><b>${streak}</b><span>${streak === 1 ? "Week" : "Weeks"} in a row</span></div></div>` : ""}
     <div class="hcard"><span class="hk">Program</span><strong>${weeksDone} of ${PROGRAM.cycles} weeks done</strong><div class="hbar"><i style="width:${Math.round((weeksDone / PROGRAM.cycles) * 100)}%"></i></div></div>
     ${bests ? `<div><h2 class="section-title">Recent new bests</h2></div><ul class="history">${bests}</ul>` : ""}
     <div class="hquick"><button class="hadd" type="button" data-homego="mine"><b aria-hidden="true">+</b><span>Start your own workout<small>${S.custom.length ? S.custom.length + " saved" : "Build one in a minute"}</small></span></button>${n ? `<button class="hadd" type="button" data-homego="lib"><b aria-hidden="true">+</b><span>Add an exercise<small>To ${esc(PROGRAM.days[n.d].name)}</small></span></button>` : ""}<button class="hadd" type="button" data-homego="program"><b aria-hidden="true">›</b><span>Browse the program<small>All ${PROGRAM.cycles} weeks</small></span></button></div>`;
@@ -2490,7 +2551,7 @@ function renderHome() {
 function renderSettings() {
   const rest = lsGet("wp:rest") || "auto", beep = lsGet("wp:beep") !== "0", mw = myWeights();
   const rp = [["auto", "Auto"], ["60", "1 min"], ["90", "90 sec"], ["120", "2 min"], ["180", "3 min"], ["off", "Off"]].map(([v, l]) => `<button class="pill" type="button" data-optrest="${v}" aria-pressed="${rest === v}">${l}</button>`).join("");
-  $("settings-top").innerHTML = `<div class="opts" role="group" aria-label="Workout settings"><h3>Workout screen</h3><div class="seg"><button class="pill" type="button" data-prefmap="${lsGet("wp:map") === "0" ? "1" : "0"}" aria-pressed="${lsGet("wp:map") !== "0"}">Muscle map ${lsGet("wp:map") === "0" ? "off" : "on"}</button></div><h3>Rest timer</h3><div class="seg">${rp}</div><div class="seg" style="margin-top:6px"><button class="pill" type="button" data-optbeep="1" aria-pressed="${beep}">Sound ${beep ? "on" : "off"}</button></div>
+  $("settings-top").innerHTML = `<div class="opts" role="group" aria-label="Workout settings"><h3>Workout screen</h3><div class="seg"><button class="pill" type="button" data-prefmap="${lsGet("wp:map") === "0" ? "1" : "0"}" aria-pressed="${lsGet("wp:map") !== "0"}">Muscle map ${lsGet("wp:map") === "0" ? "off" : "on"}</button><button class="pill" type="button" data-prefpig="${lsGet("wp:pig") === "0" ? "1" : "0"}" aria-pressed="${lsGet("wp:pig") !== "0"}">Pig ${lsGet("wp:pig") === "0" ? "off" : "on"}</button></div><h3>Rest timer</h3><div class="seg">${rp}</div><div class="seg" style="margin-top:6px"><button class="pill" type="button" data-optbeep="1" aria-pressed="${beep}">Sound ${beep ? "on" : "off"}</button></div>
     <h3>My weights (${UNIT})</h3><input type="text" id="myw-in2" inputmode="decimal" value="${mw ? esc(mw.join(", ")) : ""}" placeholder="Like 5, 10, 12.5, 15, 20" aria-label="The weights you own, in ${UNIT}">
     <div class="seg" style="margin-top:6px"><button class="pill" type="button" data-mywpreset="light" aria-pressed="false">${UNIT === "kg" ? "2.5s up to 25" : "5s up to 50"}</button><button class="pill" type="button" data-mywpreset="fine" aria-pressed="false">${UNIT === "kg" ? "1s up to 25" : "2.5s up to 50"}</button><button class="pill" type="button" data-mywpreset="clear" aria-pressed="false">Reset</button></div>
     <p class="muted">Leave blank for the usual sizes.</p></div>`;
@@ -2723,6 +2784,36 @@ function renderMuscles(logs) {
     `<div class="mus-row"><span>${esc(plain(n))}</span><div class="mus-track"><div class="mus-fill" style="width:${(c / max) * 100}%"></div></div><span>${c}</span></div>`).join("")}</div>
     <p class="muted">Counted in sets. Your own workouts count here when they use exercise names from the program.</p></div>`;
 }
+
+let prange = "4", pmode = "sets";
+function rangeBounds() { const n = prange === "all" ? 0 : Number(prange), to = Date.now() + 864e5; if (!n) return { from: 0, pFrom: 0, pTo: 0, weeks: null, n }; const from = startOfWeek(Date.now()) - (n - 1) * 7 * 864e5 - 36e5; return { from, pFrom: from - n * 7 * 864e5, pTo: from, weeks: n, n, to }; }
+function renderStatsTop(logs) {
+  if (!logs.length) return "";
+  const R = rangeBounds(), inR = logs.filter((l) => l.at >= R.from), inP = R.n ? logs.filter((l) => l.at >= R.pFrom && l.at < R.pTo) : [];
+  const first = Math.min(...logs.filter((l) => l.at).map((l) => l.at)), weeks = R.weeks || Math.max(1, Math.round((Date.now() - first) / (7 * 864e5)));
+  const vol = (a) => a.reduce((t, l) => t + (l.w || 0) * (l.r || 0), 0), wk = (a) => { const m = new Set(); for (const l of a) m.add(l.sess + "|" + dKey(l.at)); return m.size; };
+  const dl = (a, b, f) => (R.n && b && a !== b ? `<em class="${a > b ? "pos" : "neg"}">${a > b ? "+" : "−"}${f(Math.abs(a - b))} vs before</em>` : "");
+  const rg = [["4", "4 weeks"], ["12", "12 weeks"], ["all", "All time"]].map(([v, l]) => `<button class="pill" type="button" data-prange="${v}" aria-pressed="${prange === v}">${l}</button>`).join("");
+  let h = `<div class="seg rng" role="group" aria-label="Time range">${rg}</div>`;
+  h += `<div class="stats"><div class="stat"><b>${wk(inR)}</b><span>Workouts</span>${dl(wk(inR), wk(inP), fmt)}</div><div class="stat"><b>${inR.length}</b><span>Sets</span>${dl(inR.length, inP.length, fmt)}</div><div class="stat"><b>${fmt(vol(inR))}</b><span>${UNIT} lifted</span>${dl(vol(inR), vol(inP), fmt)}</div><div class="stat"><b>${fmt(Math.round(inR.length / weeks))}</b><span>Sets per week</span>${dl(inR.length / weeks, inP.length / (R.weeks || 1), (x) => fmt(Math.round(x)))}</div></div>`;
+  // Muscle areas
+  const per = (a) => { const m = {}; for (const k of Object.keys(AREAS)) m[k] = { sets: 0, vol: 0 }; for (const l of a) { const k = areaOf(l.ex); if (k) { m[k].sets++; m[k].vol += (l.w || 0) * (l.r || 0); } } return m; };
+  const A = per(inR), P = per(inP), sets = pmode === "sets", val = (o) => (sets ? o.sets / weeks : o.vol), top = sets ? 24 : Math.max(1, ...Object.values(A).map((o) => o.vol));
+  const rows = Object.keys(A).map((k) => { const v = val(A[k]), pv = R.n ? (sets ? P[k].sets / (R.weeks || 1) : P[k].vol) : 0, lab = sets ? (Math.round(v * 10) / 10) : fmt(Math.round(v)); return `<div class="ar-row"><span>${k}</span><div class="ar-track" role="img" aria-label="${k}: ${lab}${sets ? " sets per week" : " " + UNIT}"><i class="ar-fill" style="width:${Math.min(100, (v / top) * 100)}%"></i>${sets ? `<i class="ar-band" style="left:${(BAND[0] / top) * 100}%;width:${((BAND[1] - BAND[0]) / top) * 100}%"></i>` : ""}${pv ? `<i class="ar-last" style="left:${Math.min(99, (pv / top) * 100)}%"></i>` : ""}</div><b>${lab}</b></div>`; }).join("");
+  const md = [["sets", "Sets per week"], ["vol", "Volume"]].map(([v, l]) => `<button class="pill" type="button" data-pmode="${v}" aria-pressed="${pmode === v}">${l}</button>`).join("");
+  h += `<div class="chart"><h3>Muscle groups</h3><div class="seg" role="group" aria-label="Show">${md}</div><div class="areas">${rows}</div><p class="muted">${sets ? "Shaded band is 10 to 20 sets a week." : ""}${R.n ? " Tick is the period before." : ""}</p></div>`;
+  // Strength tiles
+  const by = new Map();
+  for (const l of inR) { if (!l.r) continue; const bw = !l.w; if (bw && !BW.has(l.ex)) continue; const g = by.get(l.ex) || { bw, s: new Map() }; const sc = bw ? l.r : e1rm(l.w, l.r), o = g.s.get(l.sess) || { at: l.at, sc: 0 }; o.at = Math.max(o.at, l.at); o.sc = Math.max(o.sc, sc); g.s.set(l.sess, o); by.set(l.ex, g); }
+  const tiles = [...by.entries()].map(([name, g]) => ({ name, g, v: [...g.s.values()].sort((a, b) => a.at - b.at) })).filter((x) => x.v.length >= 2).sort((a, b) => b.v.length - a.v.length).slice(0, 6);
+  if (tiles.length) {
+    h += `<div><h2 class="section-title">Strength</h2></div><div class="stl">${tiles.map(({ name, g, v }) => { const a = v[0].sc, z = v[v.length - 1].sc, pc = a ? Math.round(((z - a) / a) * 100) : 0; return `<div class="stt"><span class="stn">${esc(name)}</span><b>${g.bw ? fmt(Math.round(z)) + " reps" : fmt(Math.round(z)) + " " + UNIT}</b><span class="stc ${pc > 0 ? "pos" : ""}">${g.bw ? "Best set" : "Estimated max"}${pc ? `, ${pc > 0 ? "+" : "−"}${Math.abs(pc)}%` : ""}</span>${spark(v.map((x) => x.sc))}</div>`; }).join("")}</div>`;
+  }
+  // Recent records
+  const rec = Object.entries(S.sets).filter(([k, v]) => v && v.done && v.pr && k.startsWith("p-") && (v.at || 0) >= R.from).sort((a, b) => (b[1].at || 0) - (a[1].at || 0)).slice(0, 5).map(([k, v]) => { const [, c, d, e] = k.split("-").map(Number), ex = exAt(d, e, c); return ex ? `<li><b>${esc(canon(ex.name))}</b><span>${num(v.w) ? fmt(inUnit(num(v.w), v.un)) + " " + UNIT + " × " : ""}${fmt(num(v.r))} · ${fmtDate(v.at)}</span></li>` : ""; }).join("");
+  if (rec) h += `<div><h2 class="section-title">Recent records</h2></div><ul class="history">${rec}</ul>`;
+  return h;
+}
 function renderProgress() {
   const logs = collectLogs();
   const volume = logs.reduce((t, l) => t + l.w * l.r, 0);
@@ -2732,20 +2823,16 @@ function renderProgress() {
   const nowD = new Date(); let monthDays = 0;
   for (const k of byDate.keys()) { const [y, m] = k.split("-").map(Number); if (y === nowD.getFullYear() && m === nowD.getMonth() + 1) monthDays++; }
   let week = 0; for (const [k, v] of byDate) { const [y, m, d] = k.split("-").map(Number); if (new Date(y, m - 1, d).getTime() >= wk0) week += v.size; }
-  let h = `<div class="stats">
-    <div class="stat"><b>${total}</b><span>Workouts logged</span></div>
-    <div class="stat"><b>${week}</b><span>Workouts this week</span></div>
-    <div class="stat"><b>${monthDays}</b><span>Days trained this month</span></div>
-    <div class="stat"><b>${fmt(volume)}</b><span>${UNIT === "kg" ? "Kilograms" : "Pounds"} lifted</span></div></div>`;
-  h += `<div id="headline"></div>` + renderCalendar(byDate) + renderWeekly(logs) + renderMuscles(logs);
+  let h = renderStatsTop(logs);
+  h += renderCalendar(byDate) + renderWeekly(logs);
   const byEx = new Map();
   for (const l of logs) { if (!l.w && !l.r) continue; if (!byEx.has(l.ex)) byEx.set(l.ex, []); byEx.get(l.ex).push(l); }
   if (!byEx.size) {
-    h += `<div class="empty"><strong>Exercise charts will show up here</strong><p class="muted">Log a set and its chart shows up here.</p></div>`;
-    $("view-progress").innerHTML = h.replace('<div id="headline"></div>', `<div class="headline"><strong>Are you getting stronger?</strong><span>Log an exercise on two days to see your trend.</span></div>`);
+    h += `<div class="empty"><strong>Charts appear after your first set</strong></div>`;
+    $("view-progress").innerHTML = h.replace('<div id="headline"></div>', `<div class="headline"><strong>Log two days to see a trend</strong></div>`);
     return;
   }
-  h += `<div><h2 class="section-title">By exercise</h2><p class="muted">Best set per workout. Tap one for its history.</p></div><ul class="plist">`;
+  h += `<div><h2 class="section-title">By exercise</h2></div><ul class="plist">`;
   const rows = [];
   for (const [name, list] of byEx) {
     const hasW = list.some((l) => l.w);
@@ -2789,7 +2876,8 @@ function renderProgress() {
     const top = (b) => (b.w ? `${fmt(b.w)} ${UNIT} × ${fmt(b.r || 0)}` : `${fmt(b.r)} reps`);
     head = `<div class="headline"><strong>${up.length ? `You're stronger on ${up.length} of ${multi.length} exercise${multi.length === 1 ? "" : "s"}.` : "Holding steady so far."}</strong>${
       ex ? `<span>${esc(ex.name)}: ${top(ex.ordered[0].best)} to ${top(ex.ordered[ex.ordered.length - 1].best)}</span>` : `<span>Keep logging. Progress shows up after a few weeks.</span>`}</div>`;
-  } else head = `<div class="headline"><strong>Are you getting stronger?</strong><span>Log an exercise on two days to see your trend.</span></div>`;
+  } else head = `<div class="headline"><strong>Log two days to see a trend</strong></div>`;
+  { const st = strengthStats(logs); if (st.n && st.since !== null) head = head.replace(/<\/div>$/, `<span class="sidx">${st.since >= 0 ? "+" : "−"}${Math.abs(st.since)}% average strength since you started${st.recent !== null ? `, ${st.recent >= 0 ? "+" : "−"}${Math.abs(st.recent)}% in 4 weeks` : ""}</span></div>`); }
   $("view-progress").innerHTML = h.replace('<div id="headline"></div>', head);
 }
 
@@ -2939,7 +3027,7 @@ function renderAll() {
   const ae = document.activeElement;
   const fid = ae && ae.id;
   const sel = ae && typeof ae.selectionStart === "number" ? [ae.selectionStart, ae.selectionEnd] : null;
-  const ATTRS = ["lib", "libarea", "libsets", "librir", "info", "unit", "toggle", "day", "cycle", "step", "addset", "skip", "date", "ex", "act", "cal", "goto", "swap", "bump", "fin", "xinfo", "xtab", "warm", "opts", "jump", "optrest", "optbeep", "mywpreset", "effort", "homego", "prefmap"];
+  const ATTRS = ["lib", "libarea", "libsets", "librir", "info", "unit", "toggle", "day", "cycle", "step", "addset", "skip", "date", "ex", "act", "cal", "goto", "swap", "bump", "fin", "xinfo", "xtab", "warm", "opts", "jump", "optrest", "optbeep", "mywpreset", "effort", "homego", "prefmap", "prefpig"];
   const attr = ae && ae.dataset ? ATTRS.find((a) => ae.dataset[a] !== undefined) : null;
   const q = (sel) => { try { return document.querySelector(sel); } catch (e) { return null; } };
   const fsel = attr ? `[data-${attr}="${CSS.escape(ae.dataset[attr])}"]${ae.dataset.id ? `[data-id="${CSS.escape(ae.dataset.id)}"]` : ""}` : null;
@@ -2983,7 +3071,7 @@ function nextSet(key) {
 }
 // Rest timer: a small bar at the bottom of the screen after each set.
 const Rest = (() => {
-  let el = null, end = 0, tick = 0, ctx = null;
+  let el = null, end = 0, tick = 0, ctx = null, pg = null;
   const fmtT = (s) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, "0")}`;
   const audio = () => { try { ctx = ctx || new (window.AudioContext || window.webkitAudioContext)(); if (ctx.state === "suspended") ctx.resume(); } catch (e) {} };
   function beep() {
@@ -3001,13 +3089,14 @@ const Rest = (() => {
     audio();
     if (!el) {
       el = document.createElement("div"); el.className = "restbar"; el.setAttribute("role", "group"); el.setAttribute("aria-label", "Rest timer");
-      el.innerHTML = `<span class="rt-label" data-rest-label>Rest</span><b data-rest-time></b><button type="button" class="ghost" data-rest="sub">−15</button><button type="button" class="ghost" data-rest="add">+15</button><button type="button" class="ghost" data-rest="stop">Skip</button>`;
+      el.innerHTML = `<span class="rt-pig"></span><span class="rt-label" data-rest-label>Rest</span><b data-rest-time></b><button type="button" class="ghost" data-rest="sub">−15</button><button type="button" class="ghost" data-rest="add">+15</button><button type="button" class="ghost" data-rest="stop">Skip</button>`;
       el.addEventListener("click", (e) => { const b = e.target.closest("[data-rest]"); if (!b) return; if (b.dataset.rest === "stop") { stop(); return; } end += (b.dataset.rest === "add" ? 15000 : -15000); if (end <= Date.now()) { stop(); return; } if (!tick) tick = setInterval(paint, 250); paint(); });
       document.body.appendChild(el);
     }
+    if (!pg && pigOn() && !matchMedia("(prefers-reduced-motion: reduce)").matches) pg = Pig.mount(el.querySelector(".rt-pig"), { mode: "nap", size: 52, yaw: 0.5 });
     end = Date.now() + sec * 1000; el.hidden = false; document.body.classList.add("resting"); clearInterval(tick); tick = setInterval(paint, 250); paint();
   }
-  function stop() { clearInterval(tick); tick = 0; if (el) el.hidden = true; document.body.classList.remove("resting"); }
+  function stop() { clearInterval(tick); tick = 0; if (pg) { pg.stop(); pg = null; } if (el) el.hidden = true; document.body.classList.remove("resting"); }
   return { start, stop };
 })();
 function toggle(key) {
@@ -3069,6 +3158,77 @@ function dayStats(c, d) {
 }
 const statRow = (sets, lifted, bests) => [[String(sets), sets === 1 ? "set" : "sets"], ...(lifted ? [[Math.round(lifted).toLocaleString(), `${UNIT} lifted`]] : []), ...(bests ? [[String(bests), bests === 1 ? "new best" : "new bests"]] : [])];
 /* ===== Celebration: confetti and a small card ===== */
+/* Pig: a small skinned model (pig.glb) animated by code. Needs THREE (already lazy-loaded by Scene3D). */
+const Pig = (() => {
+  let data = null, loading = null;
+  function parse(buf) {
+    const dv = new DataView(buf), jl = dv.getUint32(12, true), json = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 20, jl)));
+    const bin = 20 + jl + 8, acc = (i) => {
+      const a = json.accessors[i], v = json.bufferViews[a.bufferView], n = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4, MAT4: 16 }[a.type], off = bin + (v.byteOffset || 0) + (a.byteOffset || 0);
+      const T = { 5126: Float32Array, 5123: Uint16Array, 5121: Uint8Array, 5125: Uint32Array }[a.componentType];
+      const r = new T(buf.slice(off, off + a.count * n * T.BYTES_PER_ELEMENT)); r.norm = a.normalized ? (a.componentType === 5121 ? 255 : 65535) : 0; r.n = n; return r;
+    };
+    const pr = json.meshes[0].primitives[0], a = pr.attributes, skin = json.skins[0], mat = json.materials[0]?.pbrMetallicRoughness?.baseColorFactor || [0.95, 0.62, 0.66, 1];
+    return { json, pos: acc(a.POSITION), nor: acc(a.NORMAL), jnt: acc(a.JOINTS_0), wgt: acc(a.WEIGHTS_0), col: a.COLOR_0 !== undefined ? acc(a.COLOR_0) : null, idx: acc(pr.indices), ibm: acc(skin.inverseBindMatrices), color: mat };
+  }
+  function load(url) {
+    if (data) return Promise.resolve(data);
+    return (loading = loading || fetch(url).then((r) => { if (!r.ok) throw new Error("pig"); return r.arrayBuffer(); }).then((b) => (data = parse(b))));
+  }
+  function build(d) {
+    const T = THREE, { json } = d, nodes = json.nodes, bones = new Map();
+    const mk = (i) => { if (bones.has(i)) return bones.get(i); const n = nodes[i], b = new T.Bone(); b.name = n.name; if (n.translation) b.position.fromArray(n.translation); if (n.rotation) b.quaternion.fromArray(n.rotation); if (n.scale) b.scale.fromArray(n.scale); bones.set(i, b); (n.children || []).forEach((c) => b.add(mk(c))); return b; };
+    const joints = json.skins[0].joints, list = joints.map(mk), parents = new Set(); joints.forEach((j) => (nodes[j].children || []).forEach((c) => parents.add(c)));
+    const roots = list.filter((b, k) => !parents.has(joints[k]));
+    const g = new T.BufferGeometry();
+    g.setAttribute("position", new T.BufferAttribute(d.pos, 3)); g.setAttribute("normal", new T.BufferAttribute(d.nor, 3));
+    g.setAttribute("skinIndex", new T.BufferAttribute(new Uint16Array(d.jnt), 4)); g.setAttribute("skinWeight", new T.BufferAttribute(d.wgt, 4)); g.setIndex(new T.BufferAttribute(d.idx, 1));
+    if (d.col) { const c = d.col, k = c.norm || 1, rgb = new Float32Array((c.length / c.n) * 3); for (let i = 0, v = 0; i < c.length; i += c.n, v += 3) { rgb[v] = c[i] / k; rgb[v + 1] = c[i + 1] / k; rgb[v + 2] = c[i + 2] / k; } g.setAttribute("color", new T.BufferAttribute(rgb, 3)); }
+    const m = new T.MeshStandardMaterial({ color: d.col ? new T.Color(1.05, 1.05, 1.05) : new T.Color(0.95, 0.62, 0.66), vertexColors: !!d.col, roughness: 0.7, metalness: 0 });
+    const mesh = new T.SkinnedMesh(g, m); const root = new T.Group(); roots.forEach((r) => root.add(r)); root.add(mesh); root.updateMatrixWorld(true);
+    const inv = list.map((_, k) => new T.Matrix4().fromArray(d.ibm, k * 16)); mesh.bind(new T.Skeleton(list, inv), new T.Matrix4());
+    const byName = {}; list.forEach((b) => (byName[b.name] = b)); const rest = {}; list.forEach((b) => (rest[b.name] = b.quaternion.clone()));
+    return { root, mesh, bones: byName, rest };
+  }
+  // Pose: add a rotation (radians, bone-local) on top of the rest pose.
+  function pose(p, name, x, y, z) { const b = p.bones[name]; if (!b) return; b.quaternion.copy(p.rest[name]).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(x || 0, y || 0, z || 0))); }
+  const MODES = {
+    // Happy hop with wagging tail and flapping ears.
+    hop(p, t) {
+      const k = (t * 5) % (Math.PI * 2), up = Math.max(0, Math.sin(k)), sq = Math.min(0, Math.sin(k)) * -1;
+      p.root.position.y = up * 3.2; p.root.scale.set(1 + sq * 0.04, 1 - sq * 0.07, 1 + sq * 0.04);
+      for (const n of ["front_upper.L", "front_upper.R"]) pose(p, n, -up * 0.5);
+      for (const n of ["hind_upper.L", "hind_upper.R"]) pose(p, n, up * 0.5);
+      pose(p, "head", -up * 0.25 + 0.05); for (const n of ["ear.L", "ear.R"]) pose(p, n, up * 0.6 - 0.2);
+      for (let i = 0; i < 4; i++) pose(p, i ? "tail.00" + i : "tail", 0, 0, Math.sin(t * 14 - i) * 0.5);
+    },
+    // Asleep: slow breathing, head down, ears and tail still.
+    nap(p, t) {
+      const br = Math.sin(t * 1.8); p.root.position.y = 0; p.root.scale.set(1 + br * 0.012, 1 + br * 0.03, 1 + br * 0.012);
+      pose(p, "head", 0.38 + br * 0.02); pose(p, "neck", 0.12); for (const n of ["ear.L", "ear.R"]) pose(p, n, 0.5); pose(p, "tail", 0, 0, Math.sin(t * 0.9) * 0.08);
+    },
+  };
+  // Show a pig in `el` (a div). Returns { stop() }. Camera and size come from the model's own bounds.
+  function mount(el, { mode = "hop", size = 140, yaw = 0.7 } = {}) {
+    if (typeof THREE === "undefined") return { stop() {} };
+    let alive = true, raf = 0, rnd = null;
+    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    load(Pig.url).then((d) => {
+      if (!alive) return;
+      const T = THREE, p = build(d), sc = new T.Scene(), s = 1 / 22; p.root.scale.setScalar(1); const holder = new T.Group(); holder.add(p.root); holder.scale.setScalar(s); holder.rotation.y = yaw; sc.add(holder);
+      sc.add(new T.HemisphereLight(0xffffff, 0xe3c6dc, 1.5)); const dl = new T.DirectionalLight(0xffffff, 1.4); dl.position.set(2, 3, 3); sc.add(dl);
+      const cam = new T.PerspectiveCamera(30, 1, 0.1, 20); cam.position.set(0, 0.62, 2.9); cam.lookAt(0, 0.45, 0);
+      try { rnd = new T.WebGLRenderer({ antialias: true, alpha: true }); } catch (e) { return; }
+      rnd.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); rnd.setSize(size, size); rnd.domElement.className = "pig-cv"; rnd.domElement.setAttribute("aria-hidden", "true"); el.appendChild(rnd.domElement);
+      const t0 = performance.now(), step = () => { if (!alive) return; const t = (performance.now() - t0) / 1000; MODES[mode](p, calm ? 0.4 : t); p.root.updateMatrixWorld(true); rnd.render(sc, cam); if (!calm) raf = requestAnimationFrame(step); };
+      step();
+    }).catch(() => {});
+    return { stop() { alive = false; cancelAnimationFrame(raf); if (rnd) { rnd.dispose(); rnd.domElement.remove(); } } };
+  }
+  return { mount, load, url: "pig.glb", _build: build, _pose: pose, MODES };
+})();
+
+const pigOn = () => lsGet("wp:pig") !== "0" && typeof THREE !== "undefined";
 function celebrate({ big, small, stats }) {
   Rest.stop();
   document.querySelector(".celebrate")?.remove();
@@ -3080,13 +3240,15 @@ function celebrate({ big, small, stats }) {
   const el = document.createElement("div");
   el.className = "celebrate";
   el.innerHTML = `<div class="confetti" aria-hidden="true">${calm || want3d ? "" : flat()}</div>
-    <div class="cele-card" role="status"><svg viewBox="0 0 48 48" aria-hidden="true"><path class="tro" d="M14 8h20v8a10 10 0 0 1-20 0zM14 11H8a6 6 0 0 0 7 9M34 11h6a6 6 0 0 1-7 9M24 26v8M17 40h14l-2-6H19z"/></svg>
+    <div class="cele-card" role="status"><span class="cele-pig"></span><svg viewBox="0 0 48 48" aria-hidden="true"><path class="tro" d="M14 8h20v8a10 10 0 0 1-20 0zM14 11H8a6 6 0 0 0 7 9M34 11h6a6 6 0 0 1-7 9M24 26v8M17 40h14l-2-6H19z"/></svg>
     <div><strong>${esc(big)}</strong><span>${esc(small)}</span>${stats ? `<dl class="cele-stats">${stats.map(([n, l]) => `<div${/best/.test(l) ? ' class="best"' : ""}><dt>${esc(l)}</dt><dd>${esc(n)}</dd></div>`).join("")}</dl>` : ""}</div><button class="ghost" type="button" data-cele-close aria-label="Close">✕</button></div>`;
   document.body.appendChild(el);
   // 3D burst when the library is already loaded; otherwise (or if it can't start) the flat confetti.
   if (want3d && !Scene3D.burst(el)) el.querySelector(".confetti").innerHTML = flat();
-  const t = setTimeout(() => el.remove(), 12000);
-  el.querySelector("[data-cele-close]").addEventListener("click", () => { clearTimeout(t); el.remove(); });
+  let pg = null; if (!calm && pigOn()) { pg = Pig.mount(el.querySelector(".cele-pig"), { mode: "hop", size: 120, yaw: 0.6 }); el.querySelector(".cele-card").classList.add("pigged"); }
+  const rm = () => { if (pg) pg.stop(); el.remove(); };
+  const t = setTimeout(rm, 12000);
+  el.querySelector("[data-cele-close]").addEventListener("click", () => { clearTimeout(t); rm(); });
 }
 function announce(key) {
   let msg = "";
@@ -3109,6 +3271,7 @@ document.addEventListener("click", async (ev) => {
   if (d.demoOpen !== undefined) { const [, dd, ee] = d.demoOpen.split("-"); const k = `${dd}-${ee}`; openDemo = openDemo === k ? null : k; renderAll(); return; }
   if (d.tank) { showTank = !showTank; renderAll(); return; }
   if (d.prefmap) { lsSet("wp:map", d.prefmap); renderAll(); return; }
+  if (d.prefpig) { lsSet("wp:pig", d.prefpig); renderAll(); return; }
   if (d.homego) {
     if (d.homego === "mine") tab = "mine";
     else if (d.homego === "lib") { const nx = nextUp(); if (nx) { cycle = nx.c; day = nx.d; } tab = "program"; libOpen = true; libPick = null; libMsg = ""; }
@@ -3237,6 +3400,8 @@ document.addEventListener("click", async (ev) => {
   }
   if (d.cal) { const [y, m] = d.cal.split("-").map(Number); calY = y; calM = m; selDate = null; renderAll(); return; }
   if (d.date) { selDate = selDate === d.date ? null : d.date; renderAll(); return; }
+  if (d.prange) { prange = d.prange; renderAll(); return; }
+  if (d.pmode) { pmode = d.pmode; renderAll(); return; }
   if (d.ex !== undefined) { openEx = openEx === d.ex ? null : d.ex; renderAll(); return; }
   if (!String(d.act || "").startsWith("restore")) restoreMsg = "";
   if (d.act !== "finish-yes" && d.act !== "finish") savedMsg = "";

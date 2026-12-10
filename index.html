@@ -711,9 +711,11 @@ body.resting .strip { top: 56px; box-shadow: 0 -2px 0 var(--bg); }
 #view-settings .themepanel { position: static; margin-top: 8px; box-shadow: none; width: 100%; }
 #view-settings #themebox { width: 100%; }
 
-body.focus .tabs, body.focus header, body.focus .cycles, body.focus .days, body.focus #upnext, body.focus .panel-foot, body.focus .targets, body.focus .install, body.focus .savewarn { display: none !important; }
+body.focus .tabs, body.focus header, body.focus .cycles, body.focus .days, body.focus #upnext, body.focus .panel-foot, body.focus .install, body.focus .savewarn { display: none !important; }
 body.focus .wrap { padding-bottom: 24px; }
 body.focus .backhome { margin-top: 4px; }
+body.focus .targets { padding: 10px 12px; gap: 10px; }
+body.focus .bm3d-wrap, body.focus .bm-wrap { transform: none; }
 </style>
 </head>
 <body>
@@ -1938,7 +1940,7 @@ const Coach = (() => {
 /* ===== Saved state =====
    One object per person. Kept in this browser, and also in the person's
    Claude account when the page is allowed to save there. */
-const BUILD = "261210012746";
+const BUILD = "261210020052";
 const KEY = "wp:v2:" + PROGRAM.name;
 const OLD_KEY = "wp:" + PROGRAM.name;
 function blank() { return { v: 2, addEx: {}, addSeq: 0, unit: "lb", unitAt: 0, updatedAt: 0, resetAt: 0, sets: {}, extra: {}, custom: [], sessions: [], gone: [], active: null, swap: {} }; }
@@ -3038,7 +3040,7 @@ function toggle(key) {
   if ((S.sets[key]?.done || (key.startsWith("a-") && S.active?.entries?.[key]?.done)) && !allNow) { Rest.start(restSecsFor(key)); nextSet(key); } else Rest.stop();
   if (pk && !dayWas && v.done) {
     const st = dayStatus(pk[1], pk[2]);
-    if (st.total && st.done === st.total) celebrate({ ...(cycleComplete(pk[1]) ? { big: `Week ${pk[1]} complete!`, small: pk[1] === PROGRAM.cycles ? "That's the whole program. Amazing work." : "A whole week of workouts. Amazing." } : { big: `${PROGRAM.days[pk[2]].name} done!`, small: "Great job. See you next workout." }), stats: dayStats(pk[1], pk[2]) }); exitFocus();
+    if (st.total && st.done === st.total) { celebrate({ ...(cycleComplete(pk[1]) ? { big: `Week ${pk[1]} complete!`, small: pk[1] === PROGRAM.cycles ? "That's the whole program. Amazing work." : "A whole week of workouts. Amazing." } : { big: `${PROGRAM.days[pk[2]].name} done!`, small: "Great job. See you next workout." }), stats: dayStats(pk[1], pk[2]) }); exitFocus(); }
   }
 }
 /* ===== New bests: beat every earlier set of the same exercise ===== */

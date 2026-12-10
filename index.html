@@ -775,6 +775,7 @@ body.focus .bm3d-wrap, body.focus .bm-wrap { transform: none; }
 button.info { position: relative; }
 button.info::after { content: ""; position: absolute; inset: -9px; }
 #roam-cues { position: fixed; inset: 0; pointer-events: none; z-index: 31; }
+.hcard.fin { text-align: center; gap: 8px; }\n.hcard.fin .finrow { display: flex; gap: 8px; justify-content: center; }\n.hcard.fin .btn.main { width: 100%; }
 </style>
 </head>
 <body>
@@ -1999,10 +2000,10 @@ const Coach = (() => {
 /* ===== Saved state =====
    One object per person. Kept in this browser, and also in the person's
    Claude account when the page is allowed to save there. */
-const BUILD = "261210133428";
+const BUILD = "261210154248";
 const KEY = "wp:v2:" + PROGRAM.name;
 const OLD_KEY = "wp:" + PROGRAM.name;
-function blank() { return { v: 2, addEx: {}, addSeq: 0, unit: "lb", unitAt: 0, updatedAt: 0, resetAt: 0, sets: {}, extra: {}, custom: [], sessions: [], gone: [], active: null, swap: {} }; }
+function blank() { return { v: 2, addEx: {}, addSeq: 0, unit: "lb", unitAt: 0, updatedAt: 0, resetAt: 0, run: 0, sets: {}, extra: {}, custom: [], sessions: [], gone: [], active: null, swap: {} }; }
 // Saved data can come from a backup file, so check every field's type and shape.
 const str = (v, max = 120) => (typeof v === "string" || typeof v === "number" ? String(v).slice(0, max) : "");
 const tnum = (v) => (typeof v === "number" && isFinite(v) && v > 0 ? v : 0);
@@ -2083,6 +2084,7 @@ function normalize(d) {
     unitAt: tnum(d.unitAt),
     updatedAt: tnum(d.updatedAt),
     resetAt: tnum(d.resetAt),
+    run: Math.min(12, Math.max(0, parseInt(d.run, 10) || 0)),
     resetActive: tnum(d.resetActive),
     gone: Array.isArray(d.gone) ? d.gone.filter(idOk) : [],
     sets, extra, active, swap,
@@ -2129,6 +2131,7 @@ const stamp = (x) => +(x && (x.u || x.at || x.date)) || 0;
 function merge(a, b) {
   const out = blank();
   out.resetAt = Math.max(a.resetAt, b.resetAt);
+  out.run = a.resetAt > b.resetAt ? (a.run || 0) : b.resetAt > a.resetAt ? (b.run || 0) : Math.max(a.run || 0, b.run || 0);
   const ua = (a.unitAt || 0) >= (b.unitAt || 0) ? a : b; out.unit = ua.unit || "lb"; out.unitAt = ua.unitAt || 0;
   out.addSeq = Math.max(a.addSeq || 0, b.addSeq || 0);
   for (const src of [a, b]) for (const [k, list] of Object.entries(src.addEx || {})) {
@@ -2302,7 +2305,8 @@ const canon = (n) => String(n ?? "").replace(/[\u2010\u2011\u2012]/g, "-").repla
 const fmt = (n) => (Math.round(n * 10) / 10).toLocaleString();
 const fmtDate = (t) => new Date(t).toLocaleDateString(undefined, { month: "short", day: "numeric" });
 const uid = () => Math.random().toString(36).slice(2, 10);
-const pKey = (c, d, e, i) => `p-${c}-${d}-${e}-${i}`;
+const runOff = () => (S.run || 0) * PROGRAM.cycles, wkOf = (c) => ((c - 1) % PROGRAM.cycles) + 1;
+const pKey = (c, d, e, i) => `p-${c + runOff()}-${d}-${e}-${i}`;
 const CHECK_SVG = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>';
 function effortText(rir) {
   if (rir === 0) return "Go until you can't do another good rep";
@@ -2368,7 +2372,7 @@ function renderDays() {
 function renderUpNext() {
   const n = nextUp();
   let h = "";
-  if (!n) h = `<div class="banner done-all"><strong>Program complete!</strong> All ${PROGRAM.cycles} weeks are done.</div>`;
+  if (!n) h = `<div class="banner done-all"><strong>Program complete!</strong> All ${PROGRAM.cycles} weeks are done. <button class="ghost" type="button" data-fin="again">Do it again</button></div>`;
   else if (n.c !== cycle || n.d !== day) h = `<button class="banner" type="button" data-goto="${n.c}-${n.d}"><span>Up next: <strong>${esc(PROGRAM.days[n.d].name)}</strong>, week ${n.c}</span></button>`;
   $("upnext").innerHTML = h;
   $("upnext").hidden = !h;
@@ -2557,7 +2561,7 @@ function renderHome() {
   } else if (n) {
     const w = PROGRAM.days[n.d], st = dayStatus(n.c, n.d), started = st.done > 0;
     card = `<div class="hcard up"><span class="hk">${started ? "Pick up where you left off" : "Up next"}</span><strong>${esc(w.name)}</strong><span class="muted">Week ${n.c}, day ${n.d + 1} · ${dayEx(n.c, n.d).length} exercises, ${st.total} sets</span>${started ? `<div class="hbar"><i style="width:${Math.round((st.done / st.total) * 100)}%"></i></div>` : ""}<button class="btn main" type="button" data-homego="${n.c}-${n.d}">${started ? "Continue workout" : "Start workout"}</button></div>`;
-  } else card = `<div class="hcard up"><strong>Program complete!</strong><span class="muted">All ${PROGRAM.cycles} weeks are done. Nice work.</span></div>`;
+  } else card = `<div class="hcard up fin"><span class="hk">Program complete${S.run ? " · run " + (S.run + 1) : ""}</span><strong>All ${PROGRAM.cycles} weeks done. Amazing work.</strong><span class="muted">${runStats().map(([n, l]) => n + " " + l).join(" · ")}</span><button class="btn main" type="button" data-fin="again">Do the program again</button><div class="finrow"><button class="ghost" type="button" data-fin="mine">Build your own</button><button class="ghost" type="button" data-fin="progress">See progress</button></div><small class="muted">Doing it again keeps all your history.</small></div>`;
   const todayK = dKey(Date.now());
   const week = ["S", "M", "T", "W", "T", "F", "S"].map((nm, i) => { const t = new Date(wk0); t.setDate(t.getDate() + i); const k = dKey(t.getTime()), did = byDate.has(k) && [...byDate.get(k).values()].some((x) => x.sets >= 3); return `<div class="wd${did ? " did" : ""}${k === todayK ? " today" : ""}"><span aria-hidden="true">${nm}</span><i aria-hidden="true">${did ? "✓" : ""}</i><span class="sr">${t.toLocaleDateString(undefined, { weekday: "long" })}${did ? ", trained" : ""}</span></div>`; }).join("");
   const wl = logs.filter((l) => l.at >= wk0 - 36e5);
@@ -2703,7 +2707,7 @@ function collectLogs() {
   for (const [k, v] of Object.entries(S.sets)) {
     if (!v || !v.done) continue;
     const [, c, d, e, i] = k.split("-").map(Number);
-    const ex = exAt(d, e, c);
+    const ex = exAt(d, e, wkOf(c));
     if (!ex) continue;
     const target = ex.sets[Math.min(i, ex.sets.length - 1)].rir;
     logs.push({ ex: canon(ex.name), w: ex.bodyweight ? 0 : inUnit(num(v.w), v.un), r: num(v.r), t: tankOf(v.t, target), t0: v.t, at: v.at || 0, key: k, sess: `p-${c}-${d}`, wname: `${PROGRAM.days[d].name} (week ${c})` });
@@ -3132,7 +3136,7 @@ const Rest = (() => {
 })();
 function toggle(key) {
   const v = entryFor(key);
-  const pk = key.startsWith("p-") ? key.split("-").map(Number) : null;
+  const pk = key.startsWith("p-") ? key.split("-").map(Number) : null; if (pk) pk[1] = wkOf(pk[1]);
   const dayWas = pk && (() => { const st = dayStatus(pk[1], pk[2]); return st.total && st.done === st.total; })();
   // A quick second tap on the same circle is almost always a double-tap, not an undo.
   if (v.done && lastCheck.key === key && Date.now() - lastCheck.t < 600) return;
@@ -3160,13 +3164,13 @@ function toggle(key) {
   if ((S.sets[key]?.done || (key.startsWith("a-") && S.active?.entries?.[key]?.done)) && !allNow) { Rest.start(restSecsFor(key)); nextSet(key); } else Rest.stop();
   if (pk && !dayWas && v.done) {
     const st = dayStatus(pk[1], pk[2]);
-    if (st.total && st.done === st.total) { celebrate({ ...(cycleComplete(pk[1]) ? { big: `Week ${pk[1]} complete!`, small: pk[1] === PROGRAM.cycles ? "That's the whole program. Amazing work." : "A whole week of workouts. Amazing." } : { big: `${PROGRAM.days[pk[2]].name} done!`, small: "Great job. See you next workout." }), stats: dayStats(pk[1], pk[2]) }); exitFocus(); }
+    if (st.total && st.done === st.total) { celebrate({ ...(cycleComplete(pk[1]) ? { big: nextUp() ? `Week ${pk[1]} complete!` : "Program complete!", small: !nextUp() ? "That's the whole program. Amazing work." : "A whole week of workouts. Amazing." } : { big: `${PROGRAM.days[pk[2]].name} done!`, small: "Great job. See you next workout." }), stats: cycleComplete(pk[1]) && !nextUp() ? runStats() : dayStats(pk[1], pk[2]) }); exitFocus(); }
   }
 }
 /* ===== New bests: beat every earlier set of the same exercise ===== */
 function exForKey(key) {
   const p = key.split("-");
-  if (p[0] === "p") { const ex = exAt(+p[2], +p[3], +p[1]); return ex && { name: ex.name, bw: !!ex.bodyweight }; }
+  if (p[0] === "p") { const ex = exAt(+p[2], +p[3], wkOf(+p[1])); return ex && { name: ex.name, bw: !!ex.bodyweight }; }
   const ex = S.active?.workout.exercises[+p[1]]; return ex && { name: ex.name, bw: !!ex.bw || BW.has(canon(ex.name)) };
 }
 const score = (w, r, bw) => (bw || !w ? r : e1rm(w, r));
@@ -3185,6 +3189,11 @@ function isBest(key, v) {
 function dayStats(c, d) {
   let sets = 0, lifted = 0, bests = 0;
   for (const { e, ex } of dayEx(c, d)) for (let i = 0; i < setCount(c, d, e); i++) { const v = S.sets[pKey(c, d, e, i)]; if (!v?.done) continue; sets++; if (!ex.bodyweight) lifted += num(v.w) * num(v.r); if (v.pr) bests++; }
+  return statRow(sets, lifted, bests);
+}
+function runStats() {
+  let sets = 0, lifted = 0, bests = 0;
+  for (let c = 1; c <= PROGRAM.cycles; c++) for (let d = 0; d < PROGRAM.days.length; d++) for (const { e, ex } of dayEx(c, d)) for (let i = 0; i < setCount(c, d, e); i++) { const v = S.sets[pKey(c, d, e, i)]; if (!v?.done) continue; sets++; if (!ex.bodyweight) lifted += num(v.w) * num(v.r); if (v.pr) bests++; }
   return statRow(sets, lifted, bests);
 }
 const statRow = (sets, lifted, bests) => [[String(sets), sets === 1 ? "set" : "sets"], ...(lifted ? [[Math.round(lifted).toLocaleString(), `${UNIT} lifted`]] : []), ...(bests ? [[String(bests), bests === 1 ? "new best" : "new bests"]] : [])];
@@ -3245,7 +3254,7 @@ const Critters = (() => {
       spin(c, t, k) { c.spin = sm(0, 0.9, t) * Math.PI * 2; c.dy = Math.sin(sm(0, 0.9, t) * Math.PI) * 2.4; rot(c, "head", -0.12); for (const n of ["ear.L", "ear.R"]) rot(c, n, Math.sin(t * 20) * 0.3); },
       flick(c, t, k) { rot(c, "ear.R", 0, 0, Math.sin(t * 26) * 0.55 * env(t, DUR.flick)); rot(c, "head", 0.04, 0, 0.12 * env(t, DUR.flick)); },
       look(c, t, k) { const a = env(t, DUR.look); c.hy = Math.sin(t * 2) * 0.5 * a; rot(c, "head", 0.1 * a); },
-      walk(c, t, k) { const p = c.ph, a = Math.sin(p) * 0.55; c.dy = Math.abs(Math.sin(p)) * 0.5; rot(c, "front_upper.L", a); rot(c, "front_upper.R", -a); rot(c, "hind_upper.L", -a); rot(c, "hind_upper.R", a); rot(c, "head", 0.06 + Math.sin(p * 2) * 0.04); rot(c, "tail", 0, 0, Math.sin(p * 2) * 0.3); for (const n of ["ear.L", "ear.R"]) rot(c, n, Math.sin(p * 2 + 1) * 0.12); c.roll = Math.sin(p) * 0.03; },
+      walk(c, t, k) { const p = c.ph, a = Math.sin(p) * 0.55; c.dy = Math.abs(Math.sin(p)) * 0.5; rot(c, "front_upper.L", a); rot(c, "front_upper.R", -a); rot(c, "hind_upper.L", -a); rot(c, "hind_upper.R", a); rot(c, "head", 0.06 + Math.sin(p * 2) * 0.04); c.hy = (c.gl || 0) + Math.sin(p) * 0.1; rot(c, "tail", 0, 0, Math.sin(p * 2) * 0.3); for (const n of ["ear.L", "ear.R"]) rot(c, n, Math.sin(p * 2 + 1) * 0.12); c.roll = Math.sin(p) * 0.03; },
       nap(c, t) { const br = Math.sin(t * 1.8); c.sx = 1 + br * 0.012; c.sy = 1 + br * 0.03; rot(c, "head", 0.38 + br * 0.02); rot(c, "neck", 0.12); for (const n of ["ear.L", "ear.R"]) rot(c, n, 0.5); rot(c, "tail", 0, 0, Math.sin(t * 0.9) * 0.08); },
     },
     chick: {
@@ -3262,7 +3271,7 @@ const Critters = (() => {
       spin(c, t, k) { c.spin = sm(0, 0.9, t) * Math.PI * 2; c.dy = Math.sin(sm(0, 0.9, t) * Math.PI) * 2.6; },
       flick(c, t, k) { rot(c, "head", 0, 0, Math.sin(t * 20) * 0.25 * env(t, DUR.flick)); },
       look(c, t, k) { const a = env(t, DUR.look); c.hy = Math.sin(t * 2.4) * 0.6 * a; },
-      walk(c, t, k) { const p = c.ph, a = Math.sin(p) * 0.6; c.dy = Math.abs(Math.sin(p)) * 0.5; rot(c, "leg.L", a); rot(c, "leg.R", -a); rot(c, "head", Math.sin(p * 2) * 0.08); rot(c, "neck", Math.sin(p * 2) * 0.05); c.roll = Math.sin(p) * 0.05; },
+      walk(c, t, k) { const p = c.ph, a = Math.sin(p) * 0.6; c.dy = Math.abs(Math.sin(p)) * 0.5; rot(c, "leg.L", a); rot(c, "leg.R", -a); rot(c, "head", Math.sin(p * 2) * 0.08); c.hy = (c.gl || 0) + Math.sin(p) * 0.12; rot(c, "neck", Math.sin(p * 2) * 0.05); c.roll = Math.sin(p) * 0.05; },
       nap(c, t) { const br = Math.sin(t * 2); c.sy = 1 + br * 0.03; rot(c, "head", 0.35); rot(c, "neck", 0.2); },
     },
   };
@@ -3344,7 +3353,7 @@ const Critters = (() => {
         const who = cast[i], p = build(d, who === "chick" ? 1.3 : 1.05), c = make(who, p), holder = new T.Group(), inner = new T.Group(); inner.add(p.root);
         const s = (who === "pig" ? 0.27 : 0.31) / p.size; inner.scale.setScalar(s); inner.position.set(-(p.bb.min.x + p.bb.max.x) / 2 * s, -p.bb.min.y * s, -(p.bb.min.z + p.bb.max.z) / 2 * s); holder.add(inner);
         const sh = new T.Mesh(new T.CircleGeometry(0.1, 20), new T.MeshBasicMaterial({ color: 0x2a1a50, transparent: true, opacity: 0.1, depthWrite: false })); sh.rotation.x = -Math.PI / 2; sh.position.y = 0.002; holder.add(sh);
-        c.holder = holder; c.inner = inner; c.s = s; c.sh = sh; c.th = i * Math.PI * 0.85; c.sp = 0.26 + i * 0.04; c.ph = 0; c.moving = true; c.until = 5 + i * 3; c.cd = 0; scn.add(holder); crit.push(c);
+        c.holder = holder; c.inner = inner; c.s = s; c.sh = sh; c.th = Math.random() * Math.PI * 2; c.dir = Math.random() < 0.5 ? 1 : -1; c.sp = 0.2 + Math.random() * 0.2; c.gl = 0; c.glT = 0; c.glN = 0; c.ph = 0; c.moving = true; c.until = 3 + Math.random() * 8; c.cd = 0; scn.add(holder); crit.push(c);
       });
       last = performance.now(); sched();
     }).catch((e) => { try { console.warn("roam failed", e && e.message); } catch (x) {} fail(); });
@@ -3356,13 +3365,15 @@ const Critters = (() => {
       raf = 0; if (!alive || !scn) return; if (document.hidden) return;
       const now = performance.now(), dt = Math.min(0.06, (now - last) / 1000); if (now - last < 28) { sched(); return; } last = now; const t = now / 1000, V = view();
             crit.forEach((c, i) => {
-        if (c.until !== undefined && t > c.until) { c.moving = !c.moving; c.until = t + (c.moving ? 7 + Math.random() * 7 : 2.4 + Math.random() * 2.2); if (!c.moving) { c.act = null; c.next = t + 0.4; } }
+        if (c.until !== undefined && t > c.until) { c.moving = !c.moving; c.until = t + (c.moving ? 4 + Math.random() * 12 : 1.8 + Math.random() * 4.5); if (!c.moving) { c.act = null; c.next = t + 0.3 + Math.random() * 0.8; } else { c.sp = 0.16 + Math.random() * 0.26; if (Math.random() < 0.35) c.dir = -c.dir; if (Math.random() < 0.25) { c.act = ["hop", "spin"][Math.floor(Math.random() * 2)]; c.t0 = t; } } }
+        if (t > c.glN) { c.glN = t + 1 + Math.random() * 2.8; c.glT = Math.random() < 0.3 ? 0 : (Math.random() - 0.5) * 1.1; }
+        c.gl += (c.glT - c.gl) * Math.min(1, dt * 3);
         c.base = c.moving ? "walk" : null;
-        const prevTh = c.th; if (c.moving && !c.act) { c.th += c.sp * dt * (i % 2 ? -1 : 1); c.ph += dt * 7.5; }
-        const x = V.rx * Math.sin(c.th), z = V.rz * Math.cos(c.th), vx = V.rx * Math.cos(c.th) * (i % 2 ? -1 : 1), vz = -V.rz * Math.sin(c.th) * (i % 2 ? -1 : 1);
+        const prevTh = c.th; if (c.moving && !c.act) { c.th += c.sp * dt * c.dir; c.ph += dt * 7.5; }
+        const x = V.rx * Math.sin(c.th), z = V.rz * Math.cos(c.th), vx = V.rx * Math.cos(c.th) * c.dir, vz = -V.rz * Math.sin(c.th) * c.dir;
         c.holder.position.set(x, 0, z); const want = Math.atan2(vx, vz); let dy = want - (c.yaw === undefined ? want : c.yaw); dy = Math.atan2(Math.sin(dy), Math.cos(dy)); c.yaw = (c.yaw === undefined ? want : c.yaw) + dy * 0.12;
         frame(c, now, false);
-        c.holder.rotation.y = c.yaw + c.spin + c.yawOff; c.holder.rotation.z = c.roll; const dk = 0.82 + 0.34 * (z / V.rz + 1) / 2; c.inner.scale.set(c.s * c.sx * dk, c.s * c.sy * dk, c.s * c.sx * dk); c.sh.material.opacity = 0.1 + 0.16 * (z / V.rz + 1) / 2; c.sh.scale.setScalar(dk); c.inner.position.y = c.dy * c.s * 0.5 + 0.0;
+        c.holder.rotation.y = c.yaw + c.spin + c.yawOff; c.holder.rotation.z = c.roll; const fd = z < 0 ? 1 + 0.55 * (z / V.rz) : 1; if (c.p.mesh.material.opacity !== fd) { c.p.mesh.material.transparent = fd < 1; c.p.mesh.material.opacity = fd; } const dk = 0.82 + 0.34 * (z / V.rz + 1) / 2; c.inner.scale.set(c.s * c.sx * dk, c.s * c.sy * dk, c.s * c.sx * dk); c.sh.material.opacity = 0.1 + 0.16 * (z / V.rz + 1) / 2; c.sh.scale.setScalar(dk); c.inner.position.y = c.dy * c.s * 0.5 + 0.0;
         const lay = z < 0 ? 1 : 2; if (c.lay !== lay) { c.lay = lay; c.holder.traverse((o) => { if (o.layers) o.layers.set(lay); }); } c.p.root.updateMatrixWorld(true);
         if (!c.moving && c.pauseCue !== c.until) { c.pauseCue = c.until; if (onCue && Math.random() < 0.7) setTimeout(() => cuePt(c, "z", 1.2), 500); }
       });
@@ -3488,6 +3499,11 @@ document.addEventListener("click", async (ev) => {
   if (d.tank) { showTank = !showTank; renderAll(); return; }
   if (d.prefmap) { lsSet("wp:map", d.prefmap); renderAll(); return; }
   if (d.prefpig) { lsSet("wp:pig", d.prefpig); if (d.prefpig === "0" && mascotEl) { mascotEl.remove(); if (mascotH) mascotH.stop(); mascotEl = null; mascotH = null; } renderAll(); return; }
+  if (d.fin) {
+    if (d.fin === "again") { if ((S.run || 0) >= 12) return; S.run = (S.run || 0) + 1; cycle = 1; day = 0; tab = "home"; focus = false; touch(); renderAll(); window.scrollTo({ top: 0 }); }
+    else { tab = d.fin === "mine" ? "mine" : "progress"; focus = false; renderAll(); window.scrollTo({ top: 0 }); }
+    return;
+  }
   if (d.homego) {
     if (d.homego === "mine") tab = "mine";
     else if (d.homego === "lib") { const nx = nextUp(); if (nx) { cycle = nx.c; day = nx.d; } tab = "program"; libOpen = true; libPick = null; libMsg = ""; }

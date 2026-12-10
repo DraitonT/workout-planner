@@ -771,6 +771,9 @@ body.focus .bm3d-wrap, body.focus .bm-wrap { transform: none; }
 .hcard, .stat, .stt, .chart { transition: transform .45s cubic-bezier(.2, .9, .3, 1.4); will-change: transform; box-shadow: 0 1px 0 rgba(255,255,255,.7) inset, 0 8px 16px -10px rgba(40, 20, 80, .28); }
 .btn.main { box-shadow: 0 4px 0 color-mix(in srgb, var(--accent) 62%, black); transition: transform .08s, box-shadow .08s; }
 .btn.main:active { transform: translateY(3px); box-shadow: 0 1px 0 color-mix(in srgb, var(--accent) 62%, black); }
+button.info { position: relative; }
+button.info::after { content: ""; position: absolute; inset: -9px; }
+#roam-cues { position: fixed; inset: 0; pointer-events: none; z-index: 31; }
 </style>
 </head>
 <body>
@@ -1995,7 +1998,7 @@ const Coach = (() => {
 /* ===== Saved state =====
    One object per person. Kept in this browser, and also in the person's
    Claude account when the page is allowed to save there. */
-const BUILD = "261210044358";
+const BUILD = "261210125932";
 const KEY = "wp:v2:" + PROGRAM.name;
 const OLD_KEY = "wp:" + PROGRAM.name;
 function blank() { return { v: 2, addEx: {}, addSeq: 0, unit: "lb", unitAt: 0, updatedAt: 0, resetAt: 0, sets: {}, extra: {}, custom: [], sessions: [], gone: [], active: null, swap: {} }; }
@@ -2555,9 +2558,9 @@ function renderHome() {
     card = `<div class="hcard up"><span class="hk">${started ? "Pick up where you left off" : "Up next"}</span><strong>${esc(w.name)}</strong><span class="muted">Week ${n.c}, day ${n.d + 1} · ${dayEx(n.c, n.d).length} exercises, ${st.total} sets</span>${started ? `<div class="hbar"><i style="width:${Math.round((st.done / st.total) * 100)}%"></i></div>` : ""}<button class="btn main" type="button" data-homego="${n.c}-${n.d}">${started ? "Continue workout" : "Start workout"}</button></div>`;
   } else card = `<div class="hcard up"><strong>Program complete!</strong><span class="muted">All ${PROGRAM.cycles} weeks are done. Nice work.</span></div>`;
   const todayK = dKey(Date.now());
-  const week = ["S", "M", "T", "W", "T", "F", "S"].map((nm, i) => { const t = new Date(wk0); t.setDate(t.getDate() + i); const k = dKey(t.getTime()), did = byDate.has(k); return `<div class="wd${did ? " did" : ""}${k === todayK ? " today" : ""}"><span aria-hidden="true">${nm}</span><i aria-hidden="true">${did ? "✓" : ""}</i><span class="sr">${t.toLocaleDateString(undefined, { weekday: "long" })}${did ? ", trained" : ""}</span></div>`; }).join("");
+  const week = ["S", "M", "T", "W", "T", "F", "S"].map((nm, i) => { const t = new Date(wk0); t.setDate(t.getDate() + i); const k = dKey(t.getTime()), did = byDate.has(k) && [...byDate.get(k).values()].some((x) => x.sets >= 3); return `<div class="wd${did ? " did" : ""}${k === todayK ? " today" : ""}"><span aria-hidden="true">${nm}</span><i aria-hidden="true">${did ? "✓" : ""}</i><span class="sr">${t.toLocaleDateString(undefined, { weekday: "long" })}${did ? ", trained" : ""}</span></div>`; }).join("");
   const wl = logs.filter((l) => l.at >= wk0 - 36e5);
-  let wkWorkouts = 0; for (const [k, v] of byDate) { const [y, m, d] = k.split("-").map(Number); if (new Date(y, m - 1, d).getTime() >= wk0 - 36e5) wkWorkouts += v.size; }
+  let wkWorkouts = 0; for (const [k, v] of byDate) { const [y, m, d] = k.split("-").map(Number); if (new Date(y, m - 1, d).getTime() >= wk0 - 36e5) wkWorkouts += [...v.values()].filter((x) => x.sets >= 3).length; }
   const lifted = wl.reduce((a, l) => a + (l.w || 0) * (l.r || 0), 0), streak = weekStreak(logs);
   let weeksDone = 0; for (let c = 1; c <= PROGRAM.cycles; c++) if (cycleComplete(c)) weeksDone++;
   const bests = Object.entries(S.sets).filter(([k, v]) => v && v.done && v.pr && k.startsWith("p-")).sort((a, b) => (b[1].at || 0) - (a[1].at || 0)).slice(0, 3).map(([k, v]) => { const [, c, d, e] = k.split("-").map(Number), ex = exAt(d, e, c); return ex ? `<li><b>${esc(ex.name)}</b><span>${ex.bodyweight ? "" : esc(String(v.w)) + " " + UNIT + " × "}${esc(String(v.r))}${v.at ? " · " + fmtDate(v.at) : ""}</span></li>` : ""; }).join("");
@@ -2816,7 +2819,7 @@ function renderStatsTop(logs) {
   if (!logs.length) return "";
   const R = rangeBounds(), inR = logs.filter((l) => l.at >= R.from), inP = R.n ? logs.filter((l) => l.at >= R.pFrom && l.at < R.pTo) : [];
   const first = Math.min(...logs.filter((l) => l.at).map((l) => l.at)), weeks = R.weeks || Math.max(1, Math.round((Date.now() - first) / (7 * 864e5)));
-  const vol = (a) => a.reduce((t, l) => t + (l.w || 0) * (l.r || 0), 0), wk = (a) => { const m = new Set(); for (const l of a) m.add(l.sess + "|" + dKey(l.at)); return m.size; };
+  const vol = (a) => a.reduce((t, l) => t + (l.w || 0) * (l.r || 0), 0), wk = (a) => { const m = new Map(); for (const l of a) { const k = l.sess + "|" + dKey(l.at); m.set(k, (m.get(k) || 0) + 1); } return [...m.values()].filter((n) => n >= 3).length; };
   const dl = (a, b, f) => (R.n && b && a !== b ? `<em class="${a > b ? "pos" : "neg"}">${a > b ? "+" : "−"}${f(Math.abs(a - b))} vs before</em>` : "");
   const rg = [["4", "4 weeks"], ["12", "12 weeks"], ["all", "All time"]].map(([v, l]) => `<button class="pill" type="button" data-prange="${v}" aria-pressed="${prange === v}">${l}</button>`).join("");
   let h = `<div class="seg rng" role="group" aria-label="Time range">${rg}</div>`;
@@ -3070,6 +3073,8 @@ function renderAllInner() {
   LOGS = null; UNIT = S.unit === "kg" ? "kg" : "lb";
   document.body.classList.toggle("nomap", lsGet("wp:map") === "0");
   document.body.classList.toggle("focus", focus && tab === "program");
+  syncRoam(focus && tab === "program");
+  if (tab !== "home" && mascotH) { mascotH.stop(); mascotH = null; if (mascotEl) { mascotEl.remove(); mascotEl = null; } }
   { const bh = document.querySelector(".backhome"); if (bh) bh.textContent = focus ? "‹ Exit workout" : "‹ Home"; }
   renderTabs();
   document.body.classList.toggle("returning", Object.values(S.sets).some((v) => v && v.done) || S.sessions.length > 0);
@@ -3239,6 +3244,7 @@ const Critters = (() => {
       spin(c, t, k) { c.spin = sm(0, 0.9, t) * Math.PI * 2; c.dy = Math.sin(sm(0, 0.9, t) * Math.PI) * 2.4; rot(c, "head", -0.12); for (const n of ["ear.L", "ear.R"]) rot(c, n, Math.sin(t * 20) * 0.3); },
       flick(c, t, k) { rot(c, "ear.R", 0, 0, Math.sin(t * 26) * 0.55 * env(t, DUR.flick)); rot(c, "head", 0.04, 0, 0.12 * env(t, DUR.flick)); },
       look(c, t, k) { const a = env(t, DUR.look); c.hy = Math.sin(t * 2) * 0.5 * a; rot(c, "head", 0.1 * a); },
+      walk(c, t, k) { const p = c.ph, a = Math.sin(p) * 0.55; c.dy = Math.abs(Math.sin(p)) * 0.5; rot(c, "front_upper.L", a); rot(c, "front_upper.R", -a); rot(c, "hind_upper.L", -a); rot(c, "hind_upper.R", a); rot(c, "head", 0.06 + Math.sin(p * 2) * 0.04); rot(c, "tail", 0, 0, Math.sin(p * 2) * 0.3); for (const n of ["ear.L", "ear.R"]) rot(c, n, Math.sin(p * 2 + 1) * 0.12); c.roll = Math.sin(p) * 0.03; },
       nap(c, t) { const br = Math.sin(t * 1.8); c.sx = 1 + br * 0.012; c.sy = 1 + br * 0.03; rot(c, "head", 0.38 + br * 0.02); rot(c, "neck", 0.12); for (const n of ["ear.L", "ear.R"]) rot(c, n, 0.5); rot(c, "tail", 0, 0, Math.sin(t * 0.9) * 0.08); },
     },
     chick: {
@@ -3255,6 +3261,7 @@ const Critters = (() => {
       spin(c, t, k) { c.spin = sm(0, 0.9, t) * Math.PI * 2; c.dy = Math.sin(sm(0, 0.9, t) * Math.PI) * 2.6; },
       flick(c, t, k) { rot(c, "head", 0, 0, Math.sin(t * 20) * 0.25 * env(t, DUR.flick)); },
       look(c, t, k) { const a = env(t, DUR.look); c.hy = Math.sin(t * 2.4) * 0.6 * a; },
+      walk(c, t, k) { const p = c.ph, a = Math.sin(p) * 0.6; c.dy = Math.abs(Math.sin(p)) * 0.5; rot(c, "leg.L", a); rot(c, "leg.R", -a); rot(c, "head", Math.sin(p * 2) * 0.08); rot(c, "neck", Math.sin(p * 2) * 0.05); c.roll = Math.sin(p) * 0.05; },
       nap(c, t) { const br = Math.sin(t * 2); c.sy = 1 + br * 0.03; rot(c, "head", 0.35); rot(c, "neck", 0.2); },
     },
   };
@@ -3313,7 +3320,59 @@ const Critters = (() => {
       react(who, name) { const t = performance.now() / 1000; (el._crit || []).forEach((c) => { if (!who || who === "all" || c.who === who) { c.act = name; c.t0 = t; } }); },
     };
   }
-  return { mount, load, POSES, DUR };
+
+  // Roam: both animals walk a ring on a 3D ground plane. The back half is drawn behind the page (z-index -1) so panels hide them,
+  // the front half over it. opts.onCue(kind, who, x, y) draws a mark at a screen point.
+  function roam({ cast = ["pig", "chick"], onCue = null } = {}) {
+    if (typeof THREE === "undefined" || matchMedia("(prefers-reduced-motion: reduce)").matches) return null;
+    const T = THREE; let alive = true, raf = 0, last = 0, crit = [], rB = null, rF = null, scn = null, camB = null, camF = null;
+    const mk = (z) => { const r = new T.WebGLRenderer({ antialias: true, alpha: true }); r.setPixelRatio(Math.min(1.5, devicePixelRatio || 1)); const c = r.domElement; c.setAttribute("aria-hidden", "true"); c.style.cssText = `position:fixed;left:0;top:0;width:100vw;height:100vh;height:100dvh;pointer-events:none;z-index:${z}`; document.body.appendChild(c); return r; };
+    const size = () => { const w = innerWidth, h = innerHeight; [rB, rF].forEach((r) => r && r.setSize(w, h, false)); [camB, camF].forEach((c) => { if (c) { c.aspect = w / h; c.updateProjectionMatrix(); } }); };
+    const onResize = () => size(); addEventListener("resize", onResize);
+    Promise.all(cast.map(load)).then((ds) => {
+      if (!alive) return;
+      scn = new T.Scene(); camB = new T.PerspectiveCamera(38, 1, 0.1, 40); camB.layers.set(1); camF = camB.clone(); camF.layers.set(2);
+      const dlr = new T.DirectionalLight(0xffffff, 1.3); dlr.position.set(2, 4, 3);
+      for (const l of [new T.HemisphereLight(0xffffff, 0xe3c6dc, 1.5), dlr]) { l.layers.enable(1); l.layers.enable(2); scn.add(l); }
+      try { rB = mk(-1); rF = mk(30); } catch (e) { stop(); return; }
+      size();
+      ds.forEach((d, i) => {
+        const who = cast[i], p = build(d, who === "chick" ? 1.3 : 1.05), c = make(who, p), holder = new T.Group(), inner = new T.Group(); inner.add(p.root);
+        const s = (who === "pig" ? 0.27 : 0.31) / p.size; inner.scale.setScalar(s); inner.position.set(-(p.bb.min.x + p.bb.max.x) / 2 * s, -p.bb.min.y * s, -(p.bb.min.z + p.bb.max.z) / 2 * s); holder.add(inner);
+        const sh = new T.Mesh(new T.CircleGeometry(0.1, 20), new T.MeshBasicMaterial({ color: 0x2a1a50, transparent: true, opacity: 0.1, depthWrite: false })); sh.rotation.x = -Math.PI / 2; sh.position.y = 0.002; holder.add(sh);
+        c.holder = holder; c.inner = inner; c.s = s; c.sh = sh; c.th = i * Math.PI * 0.85; c.sp = 0.26 + i * 0.04; c.ph = 0; c.moving = true; c.until = 5 + i * 3; c.cd = 0; scn.add(holder); crit.push(c);
+      });
+      last = performance.now(); sched();
+    }).catch((e) => { try { console.warn("roam failed", e && e.message); } catch (x) {} stop(); });
+    function view() {
+      // ring size follows the screen so it circles the content area
+      const a = innerWidth / innerHeight; return { rx: Math.min(1.3, 1.7 * a), rz: 1.7 };
+    }
+    function step() {
+      raf = 0; if (!alive || !scn) return; if (document.hidden) return;
+      const now = performance.now(), dt = Math.min(0.06, (now - last) / 1000); if (now - last < 28) { sched(); return; } last = now; const t = now / 1000, V = view();
+      camB.position.set(0, 2.9, 5.0); camB.lookAt(0, 0, 0.2); camF.position.copy(camB.position); camF.quaternion.copy(camB.quaternion); camF.fov = camB.fov;
+      crit.forEach((c, i) => {
+        if (c.until !== undefined && t > c.until) { c.moving = !c.moving; c.until = t + (c.moving ? 7 + Math.random() * 7 : 2.4 + Math.random() * 2.2); if (!c.moving) { c.act = null; c.next = t + 0.4; } }
+        c.base = c.moving ? "walk" : null;
+        const prevTh = c.th; if (c.moving && !c.act) { c.th += c.sp * dt * (i % 2 ? -1 : 1); c.ph += dt * 7.5; }
+        const x = V.rx * Math.sin(c.th), z = V.rz * Math.cos(c.th), vx = V.rx * Math.cos(c.th) * (i % 2 ? -1 : 1), vz = -V.rz * Math.sin(c.th) * (i % 2 ? -1 : 1);
+        c.holder.position.set(x, 0, z); const want = Math.atan2(vx, vz); let dy = want - (c.yaw === undefined ? want : c.yaw); dy = Math.atan2(Math.sin(dy), Math.cos(dy)); c.yaw = (c.yaw === undefined ? want : c.yaw) + dy * 0.12;
+        frame(c, now, false);
+        c.holder.rotation.y = c.yaw + c.spin + c.yawOff; c.holder.rotation.z = c.roll; c.inner.scale.set(c.s * c.sx, c.s * c.sy, c.s * c.sx); c.inner.position.y = c.dy * c.s * 0.5 + 0.0;
+        const lay = z < 0 ? 1 : 2; c.holder.traverse((o) => { if (o.layers) o.layers.set(lay); }); c.p.root.updateMatrixWorld(true);
+        if (!c.moving && c.pauseCue !== c.until) { c.pauseCue = c.until; if (onCue && Math.random() < 0.7) setTimeout(() => cuePt(c, "z", 1.2), 500); }
+      });
+      if (crit.length === 2) { const a = crit[0].holder.position, b = crit[1].holder.position; if (a.distanceTo(b) < 0.5 && t - (crit.metAt || 0) > 9) { crit.metAt = t; cuePt(crit[0], "heart", 1.25); cuePt(crit[1], "heart", 1.25); } }
+      rB.render(scn, camB); rF.render(scn, camF); sched();
+    }
+    function sched() { if (alive && !raf && scn) raf = requestAnimationFrame(step); }
+    function cuePt(c, kind, f) { if (!onCue || !scn) return; const v = new T.Vector3(c.holder.position.x, c.holder.position.y + f * c.s * c.p.size, c.holder.position.z).project(camF); onCue(kind, c.who, ((v.x + 1) / 2) * innerWidth, ((1 - v.y) / 2) * innerHeight); }
+    const vis = () => { if (!document.hidden) { last = performance.now(); sched(); } }; document.addEventListener("visibilitychange", vis);
+    function stop() { alive = false; cancelAnimationFrame(raf); removeEventListener("resize", onResize); document.removeEventListener("visibilitychange", vis); crit.forEach((c) => { c.p.mesh.geometry.dispose(); c.p.mesh.material.dispose(); c.p.mesh.skeleton.dispose(); }); [rB, rF].forEach((r) => { if (r) { r.dispose(); try { r.forceContextLoss(); } catch (e) {} r.domElement.remove(); } }); crit = []; scn = null; }
+    return { stop, react(name) { const t = performance.now() / 1000; crit.forEach((c) => { c.act = name; c.t0 = t; if (name === "hop") cuePt(c, "spark", 1.25); }); } };
+  }
+  return { mount, roam, load, POSES, DUR };
 })();
 
 const critOn = () => lsGet("wp:pig") !== "0";
@@ -3391,7 +3450,20 @@ function celebrate({ big, small, stats }) {
   const t = setTimeout(rm, 12000);
   el.querySelector("[data-cele-close]").addEventListener("click", () => { clearTimeout(t); rm(); });
 }
+
+let roamH = null, roamWant = false;
+function roamCue(kind, who, x, y) {
+  let L = document.getElementById("roam-cues"); if (!L) { L = document.createElement("div"); L.id = "roam-cues"; L.setAttribute("aria-hidden", "true"); document.body.appendChild(L); }
+  const el = document.createElement("i"); el.className = "cue cue-" + kind; el.innerHTML = CUE[kind]; el.style.left = x + "px"; el.style.top = y + "px"; L.appendChild(el); setTimeout(() => el.remove(), 1200);
+}
+function syncRoam(on) {
+  on = !!on && critOn() && !matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (on === roamWant) return; roamWant = on;
+  if (!on) { if (roamH) { roamH.stop(); roamH = null; } return; }
+  Scene3D.load().then((T) => { if (!T || !roamWant || roamH) return; roamH = Critters.roam({ onCue: roamCue }); if (!roamH) roamWant = false; });
+}
 function announce(key) {
+  if (roamH && /^[pa]-/.test(key)) roamH.react("hop");
   let msg = "";
   if (key.startsWith("p-")) { const st = dayStatus(cycle, day); msg = st.total && st.done === st.total ? "Workout done! Great job." : `${st.done} of ${st.total} sets done`; }
   else if (S.active) { const t = activeTally(); msg = `${t.done} of ${t.total} sets done`; }

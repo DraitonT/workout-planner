@@ -681,7 +681,7 @@ body.resting .strip { top: 56px; box-shadow: 0 -2px 0 var(--bg); }
 }
 
 /* ===== Home and Settings tabs ===== */
-.tabs { grid-template-columns: repeat(5, minmax(0, 1fr)) !important; }
+.tabs { grid-template-columns: repeat(4, minmax(0, 1fr)) !important; }
 @media (max-width: 699px) { .tab span { font-size: 11.5px; white-space: nowrap; } .tab-ic { width: 46px !important; padding: 4px 12px !important; } }
 .hhead { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; }
 .hcard { display: flex; flex-direction: column; gap: 6px; padding: 16px; border-radius: 18px; background: var(--surface); border: 1px solid var(--line); }
@@ -703,19 +703,25 @@ body.resting .strip { top: 56px; box-shadow: 0 -2px 0 var(--bg); }
 .hadd small { display: block; color: var(--muted); font-weight: 500; font-size: 0.85rem; }
 #view-settings .foot-more > summary { display: none; }
 #view-settings .opts { margin: 0; }
+
+.sub { display: none; }
+.coach, .coach + .tip { display: none !important; }
+.nomap .targets { display: none; }
+.backhome { align-self: flex-start; min-height: 44px; padding: 0 4px; }
+#view-settings .themepanel { position: static; margin-top: 8px; box-shadow: none; width: 100%; }
+#view-settings #themebox { width: 100%; }
 </style>
 </head>
 <body>
 <div class="wrap">
   <header>
-    <div class="titlerow"><h1 id="title"></h1><div id="themebox"></div></div>
+    <div class="titlerow"><h1 id="title"></h1></div>
     <p class="sub" id="sub"></p>
   </header>
   <p class="savewarn" id="savewarn" role="status" hidden></p>
 
   <nav class="tabs" role="tablist" aria-label="Sections">
     <button class="tab" type="button" role="tab" id="tab-home" data-tab="home" aria-controls="view-home"><svg class="tab-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 11l8-7 8 7M6.5 9.5V19h11V9.5M10 19v-5h4v5"/></svg><span>Home</span></button>
-    <button class="tab" type="button" role="tab" id="tab-program" data-tab="program" aria-controls="view-program"><svg class="tab-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 8v8M18 8v8M3 10v4M21 10v4M6 12h12"/></svg><span>Program</span></button>
     <button class="tab" type="button" role="tab" id="tab-progress" data-tab="progress" aria-controls="view-progress"><svg class="tab-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 19V5M4 19h16M8 15l4-4 3 3 5-6"/></svg><span>Progress</span></button>
     <button class="tab" type="button" role="tab" id="tab-mine" data-tab="mine" aria-controls="view-mine"><svg class="tab-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M9 6.5h11M9 12h11M9 17.5h7M4.5 6.5h.01M4.5 12h.01M4.5 17.5h.01"/></svg><span>My workouts</span></button>
     <button class="tab" type="button" role="tab" id="tab-settings" data-tab="settings" aria-controls="view-settings"><svg class="tab-ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16M9 5v4M15 10v4M8 15v4"/></svg><span>Settings</span></button>
@@ -723,7 +729,8 @@ body.resting .strip { top: 56px; box-shadow: 0 -2px 0 var(--bg); }
 
   <section class="view" id="view-home" role="tabpanel" tabindex="0" aria-labelledby="tab-home"></section>
 
-  <section class="view" id="view-program" role="tabpanel" tabindex="0" aria-labelledby="tab-program">
+  <section class="view" id="view-program" role="tabpanel" tabindex="0" aria-labelledby="tab-home">
+    <button class="ghost backhome" type="button" data-tab="home">‹ Home</button>
     <div class="cycles">
       <div class="lbl-row"><label id="cycle-label">Week</label><span id="week-info"></span></div>
       <div id="week-tip"></div>
@@ -739,6 +746,7 @@ body.resting .strip { top: 56px; box-shadow: 0 -2px 0 var(--bg); }
 
   <section class="view" id="view-settings" role="tabpanel" tabindex="0" aria-labelledby="tab-settings" hidden>
     <h2 class="section-title">Settings</h2>
+    <div class="opts"><h3>Appearance</h3><div id="themebox"></div></div>
     <div id="settings-top"></div>
     <div class="foot"><p class="sync" id="sync"></p><div class="row-actions" id="foot-actions"></div><p class="credit">Body map: anatomy from open-anatomy-3d, adapted from BodyParts3D © DBCLS (CC BY 4.0), the Human Reference Atlas (HuBMAP) and MakeHuman (CC0).</p></div>
   </section>
@@ -1926,7 +1934,7 @@ const Coach = (() => {
 /* ===== Saved state =====
    One object per person. Kept in this browser, and also in the person's
    Claude account when the page is allowed to save there. */
-const BUILD = "261209161817";
+const BUILD = "261210012143";
 const KEY = "wp:v2:" + PROGRAM.name;
 const OLD_KEY = "wp:" + PROGRAM.name;
 function blank() { return { v: 2, addEx: {}, addSeq: 0, unit: "lb", unitAt: 0, updatedAt: 0, resetAt: 0, sets: {}, extra: {}, custom: [], sessions: [], gone: [], active: null, swap: {} }; }
@@ -2396,7 +2404,7 @@ function renderPanel() {
     const head = `<li data-exkey="${xKey(cycle, day, e)}"><div class="ex-top"><span class="ex-pic">${Poses.svg(canon(ex.name))}<span class="ex-num">${pos + 1}</span></span><span class="ex-main"><span class="ex-name">${esc(ex.name)}</span><span class="muscles">${(ex.muscles || []).map((m) => esc(plain(m))).join(", ")}</span>${ex.swapped ? `<span class="added-tag">Swapped in for ${esc(ex.orig)} today</span>` : ""}${ex.added ? `<span class="added-tag">Added by you, <button class="linkbtn" type="button" data-unadd="${day}-${e}" aria-label="Remove ${esc(ex.name)} from ${esc(w.name)}">Remove</button></span>` : ""}</span>
       <span class="ex-links"><button class="how demobtn" type="button" data-xinfo="${xKey(cycle, day, e)}" aria-expanded="${xinfo === xKey(cycle, day, e)}" aria-label="Info and history for ${esc(canon(ex.name))}">Info</button>${dk ? `<button class="how demobtn" type="button" data-demo-open="${dk}-${day}-${e}" aria-expanded="${openDemo === `${day}-${e}`}" aria-label="Show me how to do ${esc(canon(ex.name))} in 3D">${openDemo === `${day}-${e}` ? "Hide demo" : "Show me"}</button>` : ""}</span></div>${dk && openDemo === `${day}-${e}` ? `<div class="demo" data-demo="${dk}"><div class="demo-stage" aria-live="polite">Loading the demo.</div><p class="demo-cue">${esc(Demo.cue(dk))}</p><button class="ghost" type="button" data-demo-play>Pause</button></div>` : ""}${coachNote(sg0, allDone, `c${e}`)}`;
     const exK = xKey(cycle, day, e);
-    const infoP = xinfo === exK ? infoPanel(ex, q, dk) : "";
+    const infoP = xinfo === exK ? infoPanel(ex, q, dk, sg0) : "";
     const warmP = pos === heavyPos ? warmBlock(ex, sg0, exK) : "";
     const skipped = Array.from({ length: base }, (_, i) => S.sets[pKey(cycle, day, e, i)]).some((v) => v?.skip);
     if (skipped) return head + `<div class="sets"><p class="skipped"><span>Skipped today</span><button class="ghost" type="button" data-skip="${xKey(cycle, day, e)}" aria-label="Undo skip for ${esc(canon(ex.name))}">Undo</button></p></div></li>`;
@@ -2475,7 +2483,7 @@ function renderHome() {
 function renderSettings() {
   const rest = lsGet("wp:rest") || "auto", beep = lsGet("wp:beep") !== "0", mw = myWeights();
   const rp = [["auto", "Auto"], ["60", "1 min"], ["90", "90 sec"], ["120", "2 min"], ["180", "3 min"], ["off", "Off"]].map(([v, l]) => `<button class="pill" type="button" data-optrest="${v}" aria-pressed="${rest === v}">${l}</button>`).join("");
-  $("settings-top").innerHTML = `<div class="opts" role="group" aria-label="Workout settings"><h3>Rest timer</h3><div class="seg">${rp}</div><div class="seg" style="margin-top:6px"><button class="pill" type="button" data-optbeep="1" aria-pressed="${beep}">Sound ${beep ? "on" : "off"}</button></div>
+  $("settings-top").innerHTML = `<div class="opts" role="group" aria-label="Workout settings"><h3>Workout screen</h3><div class="seg"><button class="pill" type="button" data-prefmap="${lsGet("wp:map") === "0" ? "1" : "0"}" aria-pressed="${lsGet("wp:map") !== "0"}">Muscle map ${lsGet("wp:map") === "0" ? "off" : "on"}</button></div><h3>Rest timer</h3><div class="seg">${rp}</div><div class="seg" style="margin-top:6px"><button class="pill" type="button" data-optbeep="1" aria-pressed="${beep}">Sound ${beep ? "on" : "off"}</button></div>
     <h3>My weights (${UNIT})</h3><input type="text" id="myw-in2" inputmode="decimal" value="${mw ? esc(mw.join(", ")) : ""}" placeholder="Like 5, 10, 12.5, 15, 20" aria-label="The weights you own, in ${UNIT}">
     <div class="seg" style="margin-top:6px"><button class="pill" type="button" data-mywpreset="light" aria-pressed="false">${UNIT === "kg" ? "2.5s up to 25" : "5s up to 50"}</button><button class="pill" type="button" data-mywpreset="fine" aria-pressed="false">${UNIT === "kg" ? "1s up to 25" : "2.5s up to 50"}</button><button class="pill" type="button" data-mywpreset="clear" aria-pressed="false">Reset</button></div>
     <p class="muted">The + and − buttons jump along these. Leave it blank for a common set.</p></div>`;
@@ -2491,7 +2499,7 @@ function stripBar(c, d) {
   }).join("");
   return `<nav class="strip" aria-label="Exercises in this workout">${btns}<button class="sx add" type="button" data-jump="lib" aria-label="Add an exercise">+</button></nav>`;
 }
-function infoPanel(ex, q, dk) {
+function infoPanel(ex, q, dk, sg) {
   const tabs = [["how", "Instructions"], ["hist", "History"]].map(([t, l]) => `<button class="pill" type="button" data-xtab="${t}" aria-pressed="${xtab === t}">${l}</button>`).join("");
   let body;
   if (xtab === "hist") {
@@ -2500,7 +2508,7 @@ function infoPanel(ex, q, dk) {
     const rows = [...by.values()].sort((a, b) => b.at - a.at).slice(0, 8);
     body = rows.length ? `<ul class="xh">${rows.map((g) => { const top = g.sets.reduce((a, l) => (score(l.w, l.r, ex.bodyweight) > score(a.w, a.r, ex.bodyweight) ? l : a)); return `<li><b>${g.at ? esc(new Date(g.at).toLocaleDateString(undefined, { month: "short", day: "numeric" })) : "Earlier"}</b><span>${g.sets.length} set${g.sets.length === 1 ? "" : "s"}</span><span>Best: ${top.w ? esc(String(fmt(top.w))) + " " + UNIT + " × " : ""}${esc(String(top.r))}</span></li>`; }).join("")}</ul>` : `<p class="muted">No history yet. It shows up after your first logged set.</p>`;
   } else {
-    body = `${dk ? `<p>${esc(Demo.cue(dk))}</p>` : `<p class="muted">No built-in demo for this one yet.</p>`}<p class="muted">Works: ${(ex.muscles || []).map((m) => esc(plain(m))).join(", ")}</p><a class="how" href="https://www.youtube.com/results?search_query=${q}" target="_blank" rel="noopener">Watch how on YouTube</a>`;
+    body = `${dk ? `<p>${esc(Demo.cue(dk))}</p>` : `<p class="muted">No built-in demo for this one yet.</p>`}${sg && sg.why ? `<p class="muted">Why this weight: ${esc(sg.why)}</p>` : ""}<p class="muted">Works: ${(ex.muscles || []).map((m) => esc(plain(m))).join(", ")}</p><a class="how" href="https://www.youtube.com/results?search_query=${q}" target="_blank" rel="noopener">Watch how on YouTube</a>`;
   }
   return `<div class="xinfo" role="group" aria-label="Info for ${esc(canon(ex.name))}"><div class="seg">${tabs}</div>${body}</div>`;
 }
@@ -2531,7 +2539,7 @@ function targets(list) {
   if (!counts.size) return "";
   const rows = [...counts.entries()].sort((a, b) => b[1] - a[1]);
   return `<div class="targets"><div class="bm-wrap" data-bm3d="${esc(JSON.stringify([...counts]))}">${BodyMap.render(counts)}</div>
-    <div class="tl"><h3>Muscles this workout works</h3><ul>${rows.slice(0, 6).map(([m, n]) => `<li class="${n * 2 >= rows[0][1] ? "hi" : "lo"}"><span>${esc(plain(m))}</span><b>${Math.max(1, Math.round(n))} set${Math.max(1, Math.round(n)) === 1 ? "" : "s"}</b></li>`).join("")}</ul><p class="muted legend">Darker means more sets. It updates when you add sets or exercises.</p>${rows.length > 6 ? `<p class="muted">+ ${rows.slice(6).map(([m]) => esc(plain(m))).join(", ")}</p>` : ""}</div></div>`;
+    <div class="tl"><h3>Muscles this workout works</h3><ul>${rows.slice(0, 6).map(([m, n]) => `<li class="${n * 2 >= rows[0][1] ? "hi" : "lo"}"><span>${esc(plain(m))}</span><b>${Math.max(1, Math.round(n))} set${Math.max(1, Math.round(n)) === 1 ? "" : "s"}</b></li>`).join("")}</ul></div></div>`;
 }
 /* ===== Swap: a different exercise for the same main muscle, for this day only ===== */
 let swapOpen = null, finishAsk = null;
@@ -2621,7 +2629,7 @@ function suggest(name, reps, rir, bw) {
 const leftText = (rir) => (rir === 0 ? "to your limit" : `${rir} rep${rir === 1 ? "" : "s"} to spare`);
 function sugText(sg, rir) {
   if (!sg) return "";
-  if (sg.first) return sg.bw ? "" : `First time: pick a weight you could lift about ${sg.reachable} times at most.`;
+  if (sg.first) return sg.bw ? "" : `First time: pick a weight for about ${sg.reachable} reps.`;
   return `Suggested: ${sg.w ? `${fmt(sg.w)} ${UNIT} × ` : ""}${sg.r}${sg.open ? "+" : ""} reps, ${leftText(rir)}`;
 }
 const coachNote = (sg, allDone, id) => (sg && sg.why && !allDone ? `<div class="coach"><p>${esc(sg.why)}</p>${infoBtn(id, "How suggestions work")}</div>${tipBox(id, "coach")}` : "");
@@ -2878,9 +2886,9 @@ let confirmShownAt = 0, lastCheck = { key: null, t: 0 };
 const UNDO_KEY = KEY + ":undo", BK_KEY = KEY + ":backup";
 try { canUndo = !!localStorage.getItem(UNDO_KEY); } catch (e) {}
 function renderFoot() {
-  $("sync").textContent = restoreMsg || (!canStore && syncMode !== "account" ? "This browser isn't letting the page save. Your sets will be lost when you close it. Try opening the link in Safari." : syncLost ? (STANDALONE ? "Sync can't reach the internet right now, so progress is saved on this phone only. It will try again when you reopen the page." : "Saving to your Claude account stopped working, so progress is now saved on this device only.") : syncMode === "cloud" ? "Sync is on: your progress is saved here and also backed up online. Open your sync link on another phone to get it there." : syncMode === "account"
+  $("sync").textContent = restoreMsg || (!canStore && syncMode !== "account" ? "This browser isn't letting the page save. Your sets will be lost when you close it. Try opening the link in Safari." : syncLost ? (STANDALONE ? "Sync can't reach the internet right now, so progress is saved on this phone only. It will try again when you reopen the page." : "Saving to your Claude account stopped working, so progress is now saved on this device only.") : syncMode === "cloud" ? "Backed up online." : syncMode === "account"
     ? "Your progress is saved to your Claude account, so it follows you to any device where you're signed in."
-    : STANDALONE ? "Your progress is saved on this phone, in this browser. For the safest saving, put it on your Home Screen: tap Share, then Add to Home Screen. Tap Back up every few weeks to keep a copy."
+    : STANDALONE ? "Saved on this phone."
     : downloads ? "Your progress is saved on this device. Tap Back up every few weeks to keep a copy." : "Your progress is saved on this device.");
   let a = "";
   const every = syncMode === "account" || syncMode === "cloud" ? " on all your devices" : "";
@@ -2911,6 +2919,8 @@ function renderFoot() {
 /* ===== Render + events ===== */
 function renderTabs() {
   document.querySelectorAll(".tab").forEach((t) => { const sel = t.dataset.tab === tab; t.setAttribute("aria-selected", String(sel)); t.tabIndex = sel ? 0 : -1; });
+  document.getElementById("tab-home")?.setAttribute("aria-selected", String(tab === "home" || tab === "program"));
+  document.getElementById("tab-home")?.setAttribute("tabindex", "0");
   $("view-home").hidden = tab !== "home";
   $("view-settings").hidden = tab !== "settings";
   $("view-program").hidden = tab !== "program";
@@ -2922,7 +2932,7 @@ function renderAll() {
   const ae = document.activeElement;
   const fid = ae && ae.id;
   const sel = ae && typeof ae.selectionStart === "number" ? [ae.selectionStart, ae.selectionEnd] : null;
-  const ATTRS = ["lib", "libarea", "libsets", "librir", "info", "unit", "toggle", "day", "cycle", "step", "addset", "skip", "date", "ex", "act", "cal", "goto", "swap", "bump", "fin", "xinfo", "xtab", "warm", "opts", "jump", "optrest", "optbeep", "mywpreset", "effort", "homego"];
+  const ATTRS = ["lib", "libarea", "libsets", "librir", "info", "unit", "toggle", "day", "cycle", "step", "addset", "skip", "date", "ex", "act", "cal", "goto", "swap", "bump", "fin", "xinfo", "xtab", "warm", "opts", "jump", "optrest", "optbeep", "mywpreset", "effort", "homego", "prefmap"];
   const attr = ae && ae.dataset ? ATTRS.find((a) => ae.dataset[a] !== undefined) : null;
   const q = (sel) => { try { return document.querySelector(sel); } catch (e) { return null; } };
   const fsel = attr ? `[data-${attr}="${CSS.escape(ae.dataset[attr])}"]${ae.dataset.id ? `[data-id="${CSS.escape(ae.dataset.id)}"]` : ""}` : null;
@@ -2938,6 +2948,7 @@ function renderAll() {
 }
 function renderAllInner() {
   LOGS = null; UNIT = S.unit === "kg" ? "kg" : "lb";
+  document.body.classList.toggle("nomap", lsGet("wp:map") === "0");
   renderTabs();
   document.body.classList.toggle("returning", Object.values(S.sets).some((v) => v && v.done) || S.sessions.length > 0);
   if (tab === "program") renderProgram();
@@ -3088,6 +3099,7 @@ document.addEventListener("click", async (ev) => {
   if (d.tab) { if (editing) readEditor(); tab = d.tab; renderAll(); return; }
   if (d.demoOpen !== undefined) { const [, dd, ee] = d.demoOpen.split("-"); const k = `${dd}-${ee}`; openDemo = openDemo === k ? null : k; renderAll(); return; }
   if (d.tank) { showTank = !showTank; renderAll(); return; }
+  if (d.prefmap) { lsSet("wp:map", d.prefmap); renderAll(); return; }
   if (d.homego) {
     if (d.homego === "mine") tab = "mine";
     else if (d.homego === "lib") { const nx = nextUp(); if (nx) { cycle = nx.c; day = nx.d; } tab = "program"; libOpen = true; libPick = null; libMsg = ""; }
@@ -3340,7 +3352,7 @@ $("restore-file").addEventListener("change", async (ev) => {
 const workoutCount = PROGRAM.days.filter((w) => !w.rest).length;
 $("title").textContent = PROGRAM.name;
 
-$("sub").textContent = `${workoutCount} short workouts and a rest day each week. Log each set and watch your numbers climb.`;
+$("sub").textContent = "";
 const firstNext = nextUp();
 if (firstNext) { cycle = firstNext.c; day = firstNext.d; } else { cycle = PROGRAM.cycles; day = 0; }
 // First visit: open the workout tip once so she knows what to do.

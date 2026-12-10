@@ -710,6 +710,10 @@ body.resting .strip { top: 56px; box-shadow: 0 -2px 0 var(--bg); }
 .backhome { align-self: flex-start; min-height: 44px; padding: 0 4px; }
 #view-settings .themepanel { position: static; margin-top: 8px; box-shadow: none; width: 100%; }
 #view-settings #themebox { width: 100%; }
+
+body.focus .tabs, body.focus header, body.focus .cycles, body.focus .days, body.focus #upnext, body.focus .panel-foot, body.focus .targets, body.focus .install, body.focus .savewarn { display: none !important; }
+body.focus .wrap { padding-bottom: 24px; }
+body.focus .backhome { margin-top: 4px; }
 </style>
 </head>
 <body>
@@ -1934,7 +1938,7 @@ const Coach = (() => {
 /* ===== Saved state =====
    One object per person. Kept in this browser, and also in the person's
    Claude account when the page is allowed to save there. */
-const BUILD = "261210012143";
+const BUILD = "261210012746";
 const KEY = "wp:v2:" + PROGRAM.name;
 const OLD_KEY = "wp:" + PROGRAM.name;
 function blank() { return { v: 2, addEx: {}, addSeq: 0, unit: "lb", unitAt: 0, updatedAt: 0, resetAt: 0, sets: {}, extra: {}, custom: [], sessions: [], gone: [], active: null, swap: {} }; }
@@ -2278,7 +2282,8 @@ function nextUp() {
     for (let d = 0; d < PROGRAM.days.length; d++) { const st = dayStatus(c, d); if (st.total && st.done < st.total) return { c, d }; }
   return null;
 }
-let tab = "home", cycle = 1, day = 0;
+let tab = "home", cycle = 1, day = 0, focus = false;
+function exitFocus() { if (!focus) return; focus = false; tab = "home"; renderAll(); window.scrollTo({ top: 0 }); }
 
 function renderCycles() {
   $("week-info").innerHTML = infoBtn("week", "How the weeks work");
@@ -2368,11 +2373,11 @@ function setRow({ last, key, done, label, effort, effortClass, w, r, t, phW, phR
   const caps = [];
   if (st) caps.push(`<span class="aim">${sug ? esc(sug) : aim ? "Aim: " + aim : ""}</span>`);
   if (st) caps.push(`<span class="stp">${bw ? "" : `${bumpBtn(key, "w", -1, "weight")}<span>weight</span>${bumpBtn(key, "w", 1, "weight")}`}</span><span class="stp">${bumpBtn(key, "r", -1, "reps")}<span>reps</span>${bumpBtn(key, "r", 1, "reps")}</span>`);
-  if (cut && !done) caps.push(`<span>Finished early. Not done.</span>`);
+  if (cut && !done) caps.push(`<span>Skipped</span>`);
   if (done && pr) caps.push(`<span class="prchip">New best</span>`);
   if (rm) caps.push(`<button class="rm" type="button" data-rmset="${rm}">Remove this set</button>`);
-  if (hintKey === key) caps.push(`<p class="set-hint" role="alert">${esc(hintMsg || "Type how many reps you did first, then tap the circle.")}</p>`);
-  else if (done && copied) caps.push(`<p class="set-note">Logged the faint numbers. Tap a number to change it.</p>`);
+  if (hintKey === key) caps.push(`<p class="set-hint" role="alert">${esc(hintMsg || "Enter your reps first.")}</p>`);
+  else if (done && copied) caps.push(`<p class="set-note">Logged the suggested numbers.</p>`);
   const field = (f, val, ph, lab, mode) => `<label class="fld"><input id="${f}-${key}" data-key="${key}" data-f="${f}" inputmode="${mode}" placeholder="${esc(ph || "—")}" value="${esc(val || "")}" aria-label="${lab}"></label>`;
   return `<div class="set row1${bw ? " nowt" : ""}${done ? " done" : ""}${st ? " cur" : ""}" data-row="${key}">
     <span class="sn" aria-hidden="true">${sn}</span><span class="sp">${last || "—"}</span>
@@ -2391,7 +2396,7 @@ function renderPanel() {
   const next = `<button class="${doneNow ? "primary" : "ghost"}" type="button" data-step="1" ${day === PROGRAM.days.length - 1 && cycle === PROGRAM.cycles ? "disabled" : ""}>${doneNow ? "Nice work! Next day" : "Next day"}</button>`;
   if (w.rest) {
     $("panel").innerHTML = `<div class="panel-head"><div><h2>Rest day</h2><div class="where">Week ${cycle}, day ${day + 1}</div></div></div>
-      <div class="rest-body"><strong>No lifting today.</strong><p>A walk or some light stretching is a nice extra. Recovery is when the strength actually builds.</p></div>
+      <div class="rest-body"><strong>Rest day</strong><p>Recovery is when you get stronger.</p></div>
       <div class="panel-foot">${prev}${next}</div>`;
     return;
   }
@@ -2432,7 +2437,7 @@ function renderPanel() {
   const canFinish = !doneNow && st.done > 0;
   const finBtn = canFinish ? `<button class="finish-btn" type="button" data-fin="${finishAsk === fk ? "no" : "ask"}" aria-expanded="${finishAsk === fk}">Finish workout</button>` : "";
   const early = canFinish && finishAsk === fk
-    ? `<div class="finish-early ask" role="group" aria-label="Finish workout"><p><b>Finish now?</b> ${left} set${left === 1 ? " isn't" : "s aren't"} done yet. They'll be left out, and you can still go back and log them later.</p><div class="row-actions"><button class="btn" type="button" data-fin="no">Keep going</button><button class="btn main" type="button" data-fin="yes">Finish workout</button></div></div>` : "";
+    ? `<div class="finish-early ask" role="group" aria-label="Finish workout"><p><b>Finish now?</b> ${left} set${left === 1 ? "" : "s"} left undone.</p><div class="row-actions"><button class="btn" type="button" data-fin="no">Keep going</button><button class="btn main" type="button" data-fin="yes">Finish workout</button></div></div>` : "";
   const where = w.where ? ", " + esc(w.where) : "";
   $("panel").innerHTML = `<div class="panel-head"><div><h2 class="h-info">${esc(w.name)} ${infoBtn("howto", "How to do and log this workout")}</h2><div class="where">Week ${cycle}, day ${day + 1}${where}</div></div>
       <div class="head-right"><span class="progress${doneNow ? " complete" : ""}">${ring(st.done, st.total)}<span>${doneNow ? "Done" : `${st.done} / ${st.total} sets`}</span></span><span class="hr-btns">${finBtn}<button class="ghost optsbtn" type="button" data-opts="1" aria-expanded="${optsOpen}">${optsOpen ? "Close" : "Options"}</button></span></div></div>
@@ -2471,7 +2476,7 @@ function renderHome() {
   const lifted = wl.reduce((a, l) => a + (l.w || 0) * (l.r || 0), 0), streak = weekStreak(logs);
   let weeksDone = 0; for (let c = 1; c <= PROGRAM.cycles; c++) if (cycleComplete(c)) weeksDone++;
   const bests = Object.entries(S.sets).filter(([k, v]) => v && v.done && v.pr && k.startsWith("p-")).sort((a, b) => (b[1].at || 0) - (a[1].at || 0)).slice(0, 3).map(([k, v]) => { const [, c, d, e] = k.split("-").map(Number), ex = exAt(d, e, c); return ex ? `<li><b>${esc(ex.name)}</b><span>${ex.bodyweight ? "" : esc(String(v.w)) + " " + UNIT + " × "}${esc(String(v.r))}${v.at ? " · " + fmtDate(v.at) : ""}</span></li>` : ""; }).join("");
-  const nudge = STANDALONE && syncId && !lsGet("wp:sync-seen") ? `<div class="nudge"><span>Your workouts are backed up privately online. Save your link so a new phone can restore them.</span><button class="btn main" type="button" data-act="sync-copy">Save my link</button><button class="ghost" type="button" data-act="sync-ok">Got it</button></div>` : "";
+  const nudge = STANDALONE && syncId && !lsGet("wp:sync-seen") ? `<div class="nudge"><span>Backed up online. Save your link to restore on a new phone.</span><button class="btn main" type="button" data-act="sync-copy">Save my link</button><button class="ghost" type="button" data-act="sync-ok">Got it</button></div>` : "";
   $("view-home").innerHTML = `<div class="hhead"><h2 class="section-title">Home</h2><span class="muted">${new Date().toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" })}</span></div>
     ${nudge}${card}
     <div><h2 class="section-title">This week</h2><div class="hweek" role="img" aria-label="Days you trained this week">${week}</div></div>
@@ -2486,7 +2491,7 @@ function renderSettings() {
   $("settings-top").innerHTML = `<div class="opts" role="group" aria-label="Workout settings"><h3>Workout screen</h3><div class="seg"><button class="pill" type="button" data-prefmap="${lsGet("wp:map") === "0" ? "1" : "0"}" aria-pressed="${lsGet("wp:map") !== "0"}">Muscle map ${lsGet("wp:map") === "0" ? "off" : "on"}</button></div><h3>Rest timer</h3><div class="seg">${rp}</div><div class="seg" style="margin-top:6px"><button class="pill" type="button" data-optbeep="1" aria-pressed="${beep}">Sound ${beep ? "on" : "off"}</button></div>
     <h3>My weights (${UNIT})</h3><input type="text" id="myw-in2" inputmode="decimal" value="${mw ? esc(mw.join(", ")) : ""}" placeholder="Like 5, 10, 12.5, 15, 20" aria-label="The weights you own, in ${UNIT}">
     <div class="seg" style="margin-top:6px"><button class="pill" type="button" data-mywpreset="light" aria-pressed="false">${UNIT === "kg" ? "2.5s up to 25" : "5s up to 50"}</button><button class="pill" type="button" data-mywpreset="fine" aria-pressed="false">${UNIT === "kg" ? "1s up to 25" : "2.5s up to 50"}</button><button class="pill" type="button" data-mywpreset="clear" aria-pressed="false">Reset</button></div>
-    <p class="muted">The + and − buttons jump along these. Leave it blank for a common set.</p></div>`;
+    <p class="muted">Leave blank for the usual sizes.</p></div>`;
 }
 /* ===== Exercise strip, info sheet, warm-up, options ===== */
 function stripBar(c, d) {
@@ -2524,12 +2529,12 @@ function optsPanel(w) {
   const rp = [["auto", "Auto"], ["60", "1 min"], ["90", "90 sec"], ["120", "2 min"], ["180", "3 min"], ["off", "Off"]].map(([v, l]) => `<button class="pill" type="button" data-optrest="${v}" aria-pressed="${rest === v}">${l}</button>`).join("");
   const tg = dayEx(cycle, day).map(({ ex }) => { const s0 = ex.sets[0], sg = suggest(ex.name, s0.reps, s0.rir, ex.bodyweight); return `<li><b>${esc(ex.name)}</b><span>${ex.sets.length} × ${esc(s0.reps)}${sg && sg.w ? ", aim " + esc(String(fmt(sg.w))) + " " + UNIT : ""}</span></li>`; }).join("");
   return `<div class="opts" role="group" aria-label="Workout options">
-    <h3>Today's targets</h3><ul class="tgt-list">${tg}</ul><p class="muted">These move up by themselves as you get stronger, so there is nothing to approve.</p>
+    <h3>Today's targets</h3><ul class="tgt-list">${tg}</ul>
     <h3>Rest timer</h3><div class="seg">${rp}</div>
     <div class="seg" style="margin-top:6px"><button class="pill" type="button" data-optbeep="1" aria-pressed="${beep}">Sound ${beep ? "on" : "off"}</button></div>
     <h3>My weights (${UNIT})</h3><input type="text" id="myw-in" inputmode="decimal" value="${mw ? esc(mw.join(", ")) : ""}" placeholder="Like 5, 10, 12.5, 15, 20" aria-label="The weights you own, in ${UNIT}">
     <div class="seg" style="margin-top:6px"><button class="pill" type="button" data-mywpreset="light" aria-pressed="false">${UNIT === "kg" ? "2.5s up to 25" : "5s up to 50"}</button><button class="pill" type="button" data-mywpreset="fine" aria-pressed="false">${UNIT === "kg" ? "1s up to 25" : "2.5s up to 50"}</button><button class="pill" type="button" data-mywpreset="clear" aria-pressed="false">Reset</button></div>
-    <p class="muted">The + and − buttons jump along these. Leave it blank for a common set.</p></div>`;
+    <p class="muted">Leave blank for the usual sizes.</p></div>`;
 }
 // Shaded body outline plus a short list of the muscles a workout works.
 function targets(list) {
@@ -2561,7 +2566,7 @@ function swapBlock(k, ex) {
   if (swapOpen !== k) return "";
   const [c, d, e] = k.split("-").map(Number), orig = exAt(d, e);
   const list = swapChoices(ex, orig);
-  return `<div class="swap" role="group" aria-label="Do something else today"><div class="swap-top"><p class="swap-h">Do something else today. It works the same muscle: ${esc(plain((orig.muscles || [])[0] || "").toLowerCase())}.</p><button class="ghost" type="button" data-swap="${k}">Cancel</button></div>
+  return `<div class="swap" role="group" aria-label="Do something else today"><div class="swap-top"><p class="swap-h">Swap for today. Same muscle: ${esc(plain((orig.muscles || [])[0] || "").toLowerCase())}.</p><button class="ghost" type="button" data-swap="${k}">Cancel</button></div>
     ${ex.swapped ? `<button class="btn" type="button" data-swappick="${k}|">Back to ${esc(orig.name)}</button>` : ""}
     ${list.length ? `<ul class="lib-list">${list.map((x) => `<li><button class="lib-item" type="button" data-swappick="${k}|${esc(x.name)}">${Poses.svg(x.name)}<span><b>${esc(x.name)}</b><small>${x.muscles.slice(0, 2).map((m) => esc(plain(m))).join(", ")}</small></span></button></li>`).join("")}</ul>` : `<p class="muted">No close match in the library.</p>`}</div>`;
 }
@@ -2587,7 +2592,7 @@ function libraryBlock(w) {
       <div class="lib-row"><span>Sets</span><div class="seg">${[1, 2, 3, 4].map((n) => `<button class="pill" type="button" data-libsets="${n}" aria-pressed="${libSets === n}">${n}</button>`).join("")}</div></div>
       <label class="lib-row"><span>Reps</span><input type="text" id="lib-reps" value="${esc(libReps)}" placeholder="10–12"></label>
       <div class="lib-row"><span>Effort</span><div class="seg">${[[3, "Easy"], [2, "Medium"], [1, "Hard"]].map(([n, l]) => `<button class="pill" type="button" data-librir="${n}" aria-pressed="${libRir === n}">${l}</button>`).join("")}</div></div>
-      <p class="muted">${effortText(libRir)} on each set${libSets > 1 ? `, and push one rep further on the last` : ""}. It's added to ${esc(w.name)} from week ${cycle} on.</p>
+      <p class="muted">Added to ${esc(w.name)} from week ${cycle} on.</p>
       <div class="row-actions"><button class="btn" type="button" data-lib="close">Cancel</button><button class="btn main" type="button" data-lib="add">Add exercise</button></div></div>`;
   }
   return `<div class="lib lib-open"><div class="lib-head"><h3 tabindex="-1">Exercise library</h3><button class="ghost" type="button" data-lib="close">Close</button></div>
@@ -2626,11 +2631,11 @@ function suggest(name, reps, rir, bw) {
   const logs = LOGS || (LOGS = collectLogs()), c = canon(name);
   return Coach.suggest(logs.filter((l) => l.ex === c), { name: c, reps, left: rir, bodyweight: bw, unit: UNIT });
 }
-const leftText = (rir) => (rir === 0 ? "to your limit" : `${rir} rep${rir === 1 ? "" : "s"} to spare`);
+const leftText = (rir) => (rir === 0 ? "all out" : `${rir} left`);
 function sugText(sg, rir) {
   if (!sg) return "";
   if (sg.first) return sg.bw ? "" : `First time: pick a weight for about ${sg.reachable} reps.`;
-  return `Suggested: ${sg.w ? `${fmt(sg.w)} ${UNIT} × ` : ""}${sg.r}${sg.open ? "+" : ""} reps, ${leftText(rir)}`;
+  return `Aim: ${sg.w ? `${fmt(sg.w)} ${UNIT} × ` : ""}${sg.r}${sg.open ? "+" : ""} reps, ${leftText(rir)}`;
 }
 const coachNote = (sg, allDone, id) => (sg && sg.why && !allDone ? `<div class="coach"><p>${esc(sg.why)}</p>${infoBtn(id, "How suggestions work")}</div>${tipBox(id, "coach")}` : "");
 function workoutsDone() {
@@ -2734,11 +2739,11 @@ function renderProgress() {
   const byEx = new Map();
   for (const l of logs) { if (!l.w && !l.r) continue; if (!byEx.has(l.ex)) byEx.set(l.ex, []); byEx.get(l.ex).push(l); }
   if (!byEx.size) {
-    h += `<div class="empty"><strong>Exercise charts will show up here</strong><p class="muted">After a set, type the weight and reps you did, then tap the circle. Each exercise gets its own chart once you've logged it.</p></div>`;
-    $("view-progress").innerHTML = h.replace('<div id="headline"></div>', `<div class="headline"><strong>Are you getting stronger?</strong><span>Log the same exercise on two different days and you'll see the answer here.</span></div>`);
+    h += `<div class="empty"><strong>Exercise charts will show up here</strong><p class="muted">Log a set and its chart shows up here.</p></div>`;
+    $("view-progress").innerHTML = h.replace('<div id="headline"></div>', `<div class="headline"><strong>Are you getting stronger?</strong><span>Log an exercise on two days to see your trend.</span></div>`);
     return;
   }
-  h += `<div><h2 class="section-title">By exercise</h2><p class="muted">The chart tracks your best set each workout, scored by weight and reps together. Tap an exercise for its history.</p></div><ul class="plist">`;
+  h += `<div><h2 class="section-title">By exercise</h2><p class="muted">Best set per workout. Tap one for its history.</p></div><ul class="plist">`;
   const rows = [];
   for (const [name, list] of byEx) {
     const hasW = list.some((l) => l.w);
@@ -2782,7 +2787,7 @@ function renderProgress() {
     const top = (b) => (b.w ? `${fmt(b.w)} ${UNIT} × ${fmt(b.r || 0)}` : `${fmt(b.r)} reps`);
     head = `<div class="headline"><strong>${up.length ? `You're stronger on ${up.length} of ${multi.length} exercise${multi.length === 1 ? "" : "s"}.` : "Holding steady so far."}</strong>${
       ex ? `<span>${esc(ex.name)}: ${top(ex.ordered[0].best)} to ${top(ex.ordered[ex.ordered.length - 1].best)}</span>` : `<span>Keep logging. Progress shows up after a few weeks.</span>`}</div>`;
-  } else head = `<div class="headline"><strong>Are you getting stronger?</strong><span>Log the same exercise on two different days and you'll see the answer here.</span></div>`;
+  } else head = `<div class="headline"><strong>Are you getting stronger?</strong><span>Log an exercise on two days to see your trend.</span></div>`;
   $("view-progress").innerHTML = h.replace('<div id="headline"></div>', head);
 }
 
@@ -2838,7 +2843,7 @@ function renderMine() {
     </form>`;
   } else {
     if (savedMsg) h += `<p class="saved" role="status">${esc(savedMsg)}</p>`;
-    h += `<div><h2 class="section-title">My workouts</h2><p class="muted">Build your own workouts, then log them here. Pick exercise names from the suggestions when you can, so they show up in the same progress chart as the program.</p></div>`;
+    h += `<div><h2 class="section-title">My workouts</h2><p class="muted">Pick names from the suggestions so they show up in Progress.</p></div>`;
     if (S.custom.length) {
       h += `<div class="cards">${S.custom.map((c) => `<div class="card">
         <h3>${esc(c.name)}</h3>
@@ -2848,7 +2853,7 @@ function renderMine() {
           : `<button class="btn main" type="button" data-act="start" data-id="${esc(c.id)}">Start</button><button class="btn" type="button" data-act="edit" data-id="${esc(c.id)}">Edit</button><button class="ghost" type="button" data-act="del" data-id="${esc(c.id)}">Delete</button>`}</div>
       </div>`).join("")}</div>`;
     } else {
-      h += `<div class="empty"><strong>No workouts of your own yet</strong><p class="muted">Tap "New workout" to add one, like a quick arm day or a walk-and-stretch routine.</p></div>`;
+      h += `<div class="empty"><strong>No workouts of your own yet</strong><p class="muted">Tap New workout to add one.</p></div>`;
     }
     h += `<div class="row-actions"><button class="btn main" type="button" data-act="new">+ New workout</button></div>`;
     if (S.sessions.length) {
@@ -2903,7 +2908,7 @@ function renderFoot() {
   let nudge = "";
   try {
     const last = +localStorage.getItem(BK_KEY) || 0, has = Object.values(S.sets).some((v) => v && v.done) || S.sessions.length > 0;
-    if (STANDALONE && syncId && !localStorage.getItem("wp:sync-seen") && !pendingRestore && !confirmReset) nudge = `<div class="nudge"><span>Your workouts are backed up privately online so you don't lose them. No account needed. Save your link to restore on a new phone.</span><button class="btn main" type="button" data-act="sync-copy">Save my link</button><button class="ghost" type="button" data-act="sync-ok">Got it</button></div>`;
+    if (STANDALONE && syncId && !localStorage.getItem("wp:sync-seen") && !pendingRestore && !confirmReset) nudge = `<div class="nudge"><span>Backed up online. Save your link to restore on a new phone.</span><button class="btn main" type="button" data-act="sync-copy">Save my link</button><button class="ghost" type="button" data-act="sync-ok">Got it</button></div>`;
     else if (STANDALONE && !syncId && downloads && has && Date.now() - last > 7 * 864e5 && !pendingRestore && !confirmReset) nudge = `<div class="nudge"><span>${last ? "It's been a week since your last backup." : "You haven't backed up yet."} One tap keeps a copy safe.</span><button class="btn main" type="button" data-act="backup">Back up now</button></div>`;
   } catch (e) {}
   const box = $("foot-actions"), was = box.querySelector("details")?.open;
@@ -2911,8 +2916,8 @@ function renderFoot() {
   const units = `<div class="units" role="group" aria-label="Weight units"><span>Weights in</span>${["lb", "kg"].map((u) => `<button class="pill" type="button" data-unit="${u}" aria-pressed="${UNIT === u}">${u}</button>`).join("")}</div>`;
   let syncUi = "";
   if (STANDALONE && !pendingRestore && !confirmReset) syncUi = syncId
-    ? `<p class="muted">Backed up online automatically. Anyone with your sync link can see your workouts, so keep it private. Stored with Cloudflare; no account, no tracking.</p><div class="row-actions"><button class="btn main" type="button" data-act="sync-copy">Copy my sync link</button><button class="ghost" type="button" data-act="sync-off">Stop syncing</button><button class="ghost" type="button" data-act="sync-delete">Delete online copy</button></div>`
-    : `<p class="muted">Online backup is off. Turn it on to keep a private copy so a new phone or a cleared browser can't lose your progress.</p><div class="row-actions"><button class="btn main" type="button" data-act="sync-on">Turn on sync</button></div>`;
+    ? `<p class="muted">Backed up online. Anyone with your link can see your workouts, so keep it private.</p><div class="row-actions"><button class="btn main" type="button" data-act="sync-copy">Copy my sync link</button><button class="ghost" type="button" data-act="sync-off">Stop syncing</button><button class="ghost" type="button" data-act="sync-delete">Delete online copy</button></div>`
+    : `<p class="muted">Online backup is off.</p><div class="row-actions"><button class="btn main" type="button" data-act="sync-on">Turn on backup</button></div>`;
   box.innerHTML = nudge + `<details class="foot-more" open><summary>Settings and backup</summary>${units}${syncUi}<div class="row-actions">${a}</div></details>`;
 }
 
@@ -2949,6 +2954,8 @@ function renderAll() {
 function renderAllInner() {
   LOGS = null; UNIT = S.unit === "kg" ? "kg" : "lb";
   document.body.classList.toggle("nomap", lsGet("wp:map") === "0");
+  document.body.classList.toggle("focus", focus && tab === "program");
+  { const bh = document.querySelector(".backhome"); if (bh) bh.textContent = focus ? "‹ Exit workout" : "‹ Home"; }
   renderTabs();
   document.body.classList.toggle("returning", Object.values(S.sets).some((v) => v && v.done) || S.sessions.length > 0);
   if (tab === "program") renderProgram();
@@ -3031,7 +3038,7 @@ function toggle(key) {
   if ((S.sets[key]?.done || (key.startsWith("a-") && S.active?.entries?.[key]?.done)) && !allNow) { Rest.start(restSecsFor(key)); nextSet(key); } else Rest.stop();
   if (pk && !dayWas && v.done) {
     const st = dayStatus(pk[1], pk[2]);
-    if (st.total && st.done === st.total) celebrate({ ...(cycleComplete(pk[1]) ? { big: `Week ${pk[1]} complete!`, small: pk[1] === PROGRAM.cycles ? "That's the whole program. Amazing work." : "A whole week of workouts. Amazing." } : { big: `${PROGRAM.days[pk[2]].name} done!`, small: "Great job. See you next workout." }), stats: dayStats(pk[1], pk[2]) });
+    if (st.total && st.done === st.total) celebrate({ ...(cycleComplete(pk[1]) ? { big: `Week ${pk[1]} complete!`, small: pk[1] === PROGRAM.cycles ? "That's the whole program. Amazing work." : "A whole week of workouts. Amazing." } : { big: `${PROGRAM.days[pk[2]].name} done!`, small: "Great job. See you next workout." }), stats: dayStats(pk[1], pk[2]) }); exitFocus();
   }
 }
 /* ===== New bests: beat every earlier set of the same exercise ===== */
@@ -3096,7 +3103,7 @@ document.addEventListener("click", async (ev) => {
   const t = ev.target.closest("button");
   if (!t) return;
   const d = t.dataset;
-  if (d.tab) { if (editing) readEditor(); tab = d.tab; renderAll(); return; }
+  if (d.tab) { if (editing) readEditor(); tab = d.tab; focus = false; renderAll(); window.scrollTo({ top: 0 }); return; }
   if (d.demoOpen !== undefined) { const [, dd, ee] = d.demoOpen.split("-"); const k = `${dd}-${ee}`; openDemo = openDemo === k ? null : k; renderAll(); return; }
   if (d.tank) { showTank = !showTank; renderAll(); return; }
   if (d.prefmap) { lsSet("wp:map", d.prefmap); renderAll(); return; }
@@ -3105,8 +3112,9 @@ document.addEventListener("click", async (ev) => {
     else if (d.homego === "lib") { const nx = nextUp(); if (nx) { cycle = nx.c; day = nx.d; } tab = "program"; libOpen = true; libPick = null; libMsg = ""; }
     else if (d.homego === "program") tab = "program";
     else { [cycle, day] = d.homego.split("-").map(Number); tab = "program"; }
+    focus = tab === "program" && d.homego !== "program";
     renderAll(); window.scrollTo({ top: 0 });
-    if (tab === "program" && d.homego !== "program") setTimeout(() => document.getElementById(d.homego === "lib" ? "panel" : "panel")?.scrollIntoView({ block: "start" }), 30);
+    if (tab === "program" && !focus && d.homego !== "program") setTimeout(() => document.getElementById(d.homego === "lib" ? "panel" : "panel")?.scrollIntoView({ block: "start" }), 30);
     return;
   }
   if (d.toggle) { toggle(d.toggle); return; }
@@ -3158,7 +3166,7 @@ document.addEventListener("click", async (ev) => {
       for (const { e } of dayEx(cycle, day)) for (let i = 0; i < setCount(cycle, day, e); i++) { const k = pKey(cycle, day, e, i), v = S.sets[k] || {}; if (!v.done && !v.skip && !v.cut) { v.cut = true; v.u = t0; S.sets[k] = v; } }
       finishAsk = null; Rest.stop(); touch(); renderAll();
       celebrate({ big: `${PROGRAM.days[day].name} done!`, small: "Finished early. Nice work.", stats: dayStats(cycle, day) });
-      return;
+      exitFocus(); return;
     }
     renderAll(); return;
   }

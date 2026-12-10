@@ -1984,7 +1984,7 @@ const Coach = (() => {
 /* ===== Saved state =====
    One object per person. Kept in this browser, and also in the person's
    Claude account when the page is allowed to save there. */
-const BUILD = "261210043041";
+const BUILD = "261210043518";
 const KEY = "wp:v2:" + PROGRAM.name;
 const OLD_KEY = "wp:" + PROGRAM.name;
 function blank() { return { v: 2, addEx: {}, addSeq: 0, unit: "lb", unitAt: 0, updatedAt: 0, resetAt: 0, sets: {}, extra: {}, custom: [], sessions: [], gone: [], active: null, swap: {} }; }
@@ -3187,7 +3187,7 @@ const Critters = (() => {
     return { json, pos: acc(a.POSITION), nor: acc(a.NORMAL), jnt: acc(a.JOINTS_0), wgt: acc(a.WEIGHTS_0), col: a.COLOR_0 !== undefined ? acc(a.COLOR_0) : null, idx: acc(pr.indices), ibm: acc(skin.inverseBindMatrices) };
   }
   const load = (who) => cache[who] || (cache[who] = fetch(URLS[who]).then((r) => { if (!r.ok) throw new Error(who); return r.arrayBuffer(); }).then(parse));
-  function build(d) {
+  function build(d, gain = 1.05) {
     const T = THREE, { json } = d, nodes = json.nodes, bones = new Map();
     const mk = (i) => { if (bones.has(i)) return bones.get(i); const n = nodes[i], b = new T.Bone(); b.name = n.name; if (n.translation) b.position.fromArray(n.translation); if (n.rotation) b.quaternion.fromArray(n.rotation); if (n.scale) b.scale.fromArray(n.scale); bones.set(i, b); (n.children || []).forEach((c) => b.add(mk(c))); return b; };
     const joints = json.skins[0].joints, list = joints.map(mk), parents = new Set(); joints.forEach((j) => (nodes[j].children || []).forEach((c) => parents.add(c)));
@@ -3196,7 +3196,7 @@ const Critters = (() => {
     g.setAttribute("position", new T.BufferAttribute(d.pos, 3)); g.setAttribute("normal", new T.BufferAttribute(d.nor, 3));
     g.setAttribute("skinIndex", new T.BufferAttribute(new Uint16Array(d.jnt), 4)); g.setAttribute("skinWeight", new T.BufferAttribute(d.wgt, 4)); g.setIndex(new T.BufferAttribute(d.idx, 1));
     if (d.col) { const c = d.col, k = c.norm || 1, rgb = new Float32Array((c.length / c.n) * 3); for (let i = 0, v = 0; i < c.length; i += c.n, v += 3) { rgb[v] = c[i] / k; rgb[v + 1] = c[i + 1] / k; rgb[v + 2] = c[i + 2] / k; } g.setAttribute("color", new T.BufferAttribute(rgb, 3)); }
-    const m = new T.MeshStandardMaterial({ color: new T.Color(1.05, 1.05, 1.05), vertexColors: !!d.col, roughness: 0.7, metalness: 0 });
+    const m = new T.MeshStandardMaterial({ color: new T.Color(gain, gain, gain), vertexColors: !!d.col, roughness: 0.7, metalness: 0 });
     const mesh = new T.SkinnedMesh(g, m); mesh.frustumCulled = false; const root = new T.Group(); roots.forEach((r) => root.add(r)); root.add(mesh); root.updateMatrixWorld(true);
     const inv = list.map((_, k) => new T.Matrix4().fromArray(d.ibm, k * 16)); mesh.bind(new T.Skeleton(list, inv), new T.Matrix4());
     root.updateMatrixWorld(true); mesh.skeleton.update(); mesh.computeBoundingBox(); const bb = mesh.boundingBox, size = Math.max(bb.max.x - bb.min.x, bb.max.y - bb.min.y, bb.max.z - bb.min.z);
@@ -3265,7 +3265,7 @@ const Critters = (() => {
     addEventListener("pointermove", mv, { passive: true }); addEventListener("touchstart", mv, { passive: true });
     Promise.all(cast.map(load)).then((ds) => {
       if (!alive) return; const T = THREE, sc = new T.Scene();
-      ds.forEach((d, i) => { const who = cast[i], p = build(d), c = make(who, p), holder = new T.Group(), inner = new T.Group(); inner.add(p.root); const s = (who === "pig" ? 0.95 : 1.05) / p.size; inner.scale.setScalar(s); inner.position.set(-(p.bb.min.x + p.bb.max.x) / 2 * s, -p.bb.min.y * s, -(p.bb.min.z + p.bb.max.z) / 2 * s); holder.add(inner); holder.rotation.y = (i % 2 ? -1 : 1) * yaw; holder.position.x = cast.length === 1 ? 0 : (i - (cast.length - 1) / 2) * spread * 1.6; c.holder = holder; c.inner = inner; c.s = s; c.base = base; sc.add(holder); crit.push(c); });
+      ds.forEach((d, i) => { const who = cast[i], p = build(d, who === "chick" ? 1.3 : 1.05), c = make(who, p), holder = new T.Group(), inner = new T.Group(); inner.add(p.root); const s = (who === "pig" ? 0.95 : 1.05) / p.size; inner.scale.setScalar(s); inner.position.set(-(p.bb.min.x + p.bb.max.x) / 2 * s, -p.bb.min.y * s, -(p.bb.min.z + p.bb.max.z) / 2 * s); holder.add(inner); holder.rotation.y = (i % 2 ? -1 : 1) * yaw; holder.position.x = cast.length === 1 ? 0 : (i - (cast.length - 1) / 2) * spread * 1.6; c.holder = holder; c.inner = inner; c.s = s; c.base = base; sc.add(holder); crit.push(c); });
       sc.add(new T.HemisphereLight(0xffffff, 0xe3c6dc, 1.5)); const dl = new T.DirectionalLight(0xffffff, 1.4); dl.position.set(2, 3, 3); sc.add(dl);
       const cam = new T.PerspectiveCamera(30, w / h, 0.1, 20); cam.position.set(0, camY + 0.12, (3.4 * Math.max(1, cast.length * 0.62)) / zoom); cam.lookAt(0, camY, 0);
       try { rnd = new T.WebGLRenderer({ antialias: true, alpha: true }); } catch (e) { return; }

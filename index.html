@@ -741,12 +741,25 @@ body.focus .bm3d-wrap, body.focus .bm-wrap { transform: none; }
 .stt .spark { width: 100%; height: 36px; margin-top: 4px; }
 .chart .seg { margin-bottom: 10px; }
 
+.upwrap { position: relative; margin-top: 72px; }
+.hhead .muted { display: none; }
+.mascot-slot { position: absolute; right: 4px; bottom: calc(100% - 8px); width: 190px; height: 110px; z-index: 2; pointer-events: none; }
+.mascot { position: relative; width: 190px; height: 110px; pointer-events: auto; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+.mascot-cv { width: 100%; height: 100%; }
+.mascot-cv canvas { display: block; }
+.mascot-say { position: absolute; right: calc(100% - 14px); bottom: 38px; width: max-content; max-width: 150px; background: var(--fg); color: var(--bg); font-size: 0.82rem; font-weight: 600; padding: 6px 10px; border-radius: 14px 14px 4px 14px; box-shadow: 0 6px 16px rgba(0,0,0,.2); animation: sayin .22s cubic-bezier(.2,.9,.3,1.4); }
+.mascot-say[hidden] { display: none; }
+@keyframes sayin { from { transform: scale(.6) translateY(6px); opacity: 0; } }
 .cele-pig { display: none; }
-.cele-card.pigged .cele-pig { display: block; width: 120px; height: 120px; flex: none; margin: -14px 0 -14px -10px; }
+.cele-card.pigged .cele-pig { display: block; width: 160px; height: 110px; flex: none; margin: -10px 0 -10px -26px; }
 .cele-card.pigged > svg { display: none; }
 .rt-pig { display: block; width: 52px; height: 52px; margin: -10px -4px -10px -10px; flex: none; }
 .rt-pig:empty { display: none; }
 .pig-cv { display: block; }
+.hcard, .stat, .stt, .chart { transition: transform .45s cubic-bezier(.2, .9, .3, 1.4); will-change: transform; box-shadow: 0 1px 0 rgba(255,255,255,.7) inset, 0 8px 16px -10px rgba(40, 20, 80, .28); }
+.btn.main { box-shadow: 0 4px 0 color-mix(in srgb, var(--accent) 62%, black); transition: transform .08s, box-shadow .08s; }
+.btn.main:active { transform: translateY(3px); box-shadow: 0 1px 0 color-mix(in srgb, var(--accent) 62%, black); }
+@media (prefers-reduced-motion: reduce) { .mascot-slot { display: none; } .upwrap { margin-top: 0; } }
 </style>
 </head>
 <body>
@@ -1971,7 +1984,7 @@ const Coach = (() => {
 /* ===== Saved state =====
    One object per person. Kept in this browser, and also in the person's
    Claude account when the page is allowed to save there. */
-const BUILD = "261210034924";
+const BUILD = "261210041452";
 const KEY = "wp:v2:" + PROGRAM.name;
 const OLD_KEY = "wp:" + PROGRAM.name;
 function blank() { return { v: 2, addEx: {}, addSeq: 0, unit: "lb", unitAt: 0, updatedAt: 0, resetAt: 0, sets: {}, extra: {}, custom: [], sessions: [], gone: [], active: null, swap: {} }; }
@@ -2541,17 +2554,18 @@ function renderHome() {
   const least = leastArea(logs), nextLine = logs.length ? `<p class="hnext">${wkWorkouts} workout${wkWorkouts === 1 ? "" : "s"} so far this week.${least ? ` ${least} is the least trained.` : ""}</p>` : "";
   const nudge = STANDALONE && syncId && logs.length && !lsGet("wp:sync-seen") ? `<div class="nudge"><span>Backed up online. Save your link to restore on a new phone.</span><button class="btn main" type="button" data-act="sync-copy">Save my link</button><button class="ghost" type="button" data-act="sync-ok">Got it</button></div>` : "";
   $("view-home").innerHTML = `<div class="hhead"><h2 class="section-title">Home</h2><span class="muted">${new Date().toLocaleDateString(undefined, { weekday: "long", month: "short", day: "numeric" })}</span></div>
-    ${nudge}${card}${nextLine}
+    ${nudge}<div class="upwrap"><div class="mascot-slot"></div>${card}</div>${nextLine}
     <div><h2 class="section-title">This week</h2><div class="hweek" role="img" aria-label="Days you trained this week">${week}</div></div>
     ${logs.length ? `<div class="stats"><div class="stat"><b>${wkWorkouts}</b><span>Workouts</span></div><div class="stat"><b>${wl.length}</b><span>Sets</span>${dl(wl.length, prevL.length)}</div><div class="stat"><b>${fmt(lifted)}</b><span>${UNIT} lifted</span>${dl(lifted, prevLift)}</div><div class="stat"><b>${streak}</b><span>${streak === 1 ? "Week" : "Weeks"} in a row</span></div></div>` : ""}
     <div class="hcard"><span class="hk">Program</span><strong>${weeksDone} of ${PROGRAM.cycles} weeks done</strong><div class="hbar"><i style="width:${Math.round((weeksDone / PROGRAM.cycles) * 100)}%"></i></div></div>
     ${bests ? `<div><h2 class="section-title">Recent new bests</h2></div><ul class="history">${bests}</ul>` : ""}
     <div class="hquick"><button class="hadd" type="button" data-homego="mine"><b aria-hidden="true">+</b><span>Start your own workout<small>${S.custom.length ? S.custom.length + " saved" : "Build one in a minute"}</small></span></button>${n ? `<button class="hadd" type="button" data-homego="lib"><b aria-hidden="true">+</b><span>Add an exercise<small>To ${esc(PROGRAM.days[n.d].name)}</small></span></button>` : ""}<button class="hadd" type="button" data-homego="program"><b aria-hidden="true">›</b><span>Browse the program<small>All ${PROGRAM.cycles} weeks</small></span></button></div>`;
+  attachMascot();
 }
 function renderSettings() {
   const rest = lsGet("wp:rest") || "auto", beep = lsGet("wp:beep") !== "0", mw = myWeights();
   const rp = [["auto", "Auto"], ["60", "1 min"], ["90", "90 sec"], ["120", "2 min"], ["180", "3 min"], ["off", "Off"]].map(([v, l]) => `<button class="pill" type="button" data-optrest="${v}" aria-pressed="${rest === v}">${l}</button>`).join("");
-  $("settings-top").innerHTML = `<div class="opts" role="group" aria-label="Workout settings"><h3>Workout screen</h3><div class="seg"><button class="pill" type="button" data-prefmap="${lsGet("wp:map") === "0" ? "1" : "0"}" aria-pressed="${lsGet("wp:map") !== "0"}">Muscle map ${lsGet("wp:map") === "0" ? "off" : "on"}</button><button class="pill" type="button" data-prefpig="${lsGet("wp:pig") === "0" ? "1" : "0"}" aria-pressed="${lsGet("wp:pig") !== "0"}">Pig ${lsGet("wp:pig") === "0" ? "off" : "on"}</button></div><h3>Rest timer</h3><div class="seg">${rp}</div><div class="seg" style="margin-top:6px"><button class="pill" type="button" data-optbeep="1" aria-pressed="${beep}">Sound ${beep ? "on" : "off"}</button></div>
+  $("settings-top").innerHTML = `<div class="opts" role="group" aria-label="Workout settings"><h3>Workout screen</h3><div class="seg"><button class="pill" type="button" data-prefmap="${lsGet("wp:map") === "0" ? "1" : "0"}" aria-pressed="${lsGet("wp:map") !== "0"}">Muscle map ${lsGet("wp:map") === "0" ? "off" : "on"}</button><button class="pill" type="button" data-prefpig="${lsGet("wp:pig") === "0" ? "1" : "0"}" aria-pressed="${lsGet("wp:pig") !== "0"}">Pig and chick ${lsGet("wp:pig") === "0" ? "off" : "on"}</button></div><h3>Rest timer</h3><div class="seg">${rp}</div><div class="seg" style="margin-top:6px"><button class="pill" type="button" data-optbeep="1" aria-pressed="${beep}">Sound ${beep ? "on" : "off"}</button></div>
     <h3>My weights (${UNIT})</h3><input type="text" id="myw-in2" inputmode="decimal" value="${mw ? esc(mw.join(", ")) : ""}" placeholder="Like 5, 10, 12.5, 15, 20" aria-label="The weights you own, in ${UNIT}">
     <div class="seg" style="margin-top:6px"><button class="pill" type="button" data-mywpreset="light" aria-pressed="false">${UNIT === "kg" ? "2.5s up to 25" : "5s up to 50"}</button><button class="pill" type="button" data-mywpreset="fine" aria-pressed="false">${UNIT === "kg" ? "1s up to 25" : "2.5s up to 50"}</button><button class="pill" type="button" data-mywpreset="clear" aria-pressed="false">Reset</button></div>
     <p class="muted">Leave blank for the usual sizes.</p></div>`;
@@ -3082,7 +3096,7 @@ const Rest = (() => {
     const left = Math.max(0, Math.round((end - Date.now()) / 1000));
     el.querySelector("[data-rest-time]").textContent = left ? fmtT(left) : "Ready";
     el.querySelector("[data-rest-label]").textContent = left ? "Rest" : "Next set";
-    if (!left) { clearInterval(tick); tick = 0; beep(); try { navigator.vibrate && navigator.vibrate([120, 80, 120]); } catch (e) {} const l = document.getElementById("live"); if (l) l.textContent = "Rest is over. Time for your next set."; setTimeout(stop, 6000); }
+    if (!left) { clearInterval(tick); tick = 0; beep(); if (pg) { pg.base = null; } try { navigator.vibrate && navigator.vibrate([120, 80, 120]); } catch (e) {} const l = document.getElementById("live"); if (l) l.textContent = "Rest is over. Time for your next set."; setTimeout(stop, 6000); }
   }
   function start(sec = 60) {
     if (!sec) { stop(); return; }
@@ -3093,7 +3107,7 @@ const Rest = (() => {
       el.addEventListener("click", (e) => { const b = e.target.closest("[data-rest]"); if (!b) return; if (b.dataset.rest === "stop") { stop(); return; } end += (b.dataset.rest === "add" ? 15000 : -15000); if (end <= Date.now()) { stop(); return; } if (!tick) tick = setInterval(paint, 250); paint(); });
       document.body.appendChild(el);
     }
-    if (!pg && pigOn() && !matchMedia("(prefers-reduced-motion: reduce)").matches) pg = Pig.mount(el.querySelector(".rt-pig"), { mode: "nap", size: 52, yaw: 0.5 });
+    if (!pg && pigOn() && !matchMedia("(prefers-reduced-motion: reduce)").matches) pg = Critters.mount(el.querySelector(".rt-pig"), { cast: ["pig"], base: "nap", w: 52, h: 52, yaw: 0.5 });
     end = Date.now() + sec * 1000; el.hidden = false; document.body.classList.add("resting"); clearInterval(tick); tick = setInterval(paint, 250); paint();
   }
   function stop() { clearInterval(tick); tick = 0; if (pg) { pg.stop(); pg = null; } if (el) el.hidden = true; document.body.classList.remove("resting"); }
@@ -3158,9 +3172,10 @@ function dayStats(c, d) {
 }
 const statRow = (sets, lifted, bests) => [[String(sets), sets === 1 ? "set" : "sets"], ...(lifted ? [[Math.round(lifted).toLocaleString(), `${UNIT} lifted`]] : []), ...(bests ? [[String(bests), bests === 1 ? "new best" : "new bests"]] : [])];
 /* ===== Celebration: confetti and a small card ===== */
-/* Pig: a small skinned model (pig.glb) animated by code. Needs THREE (already lazy-loaded by Scene3D). */
-const Pig = (() => {
-  let data = null, loading = null;
+/* Critters: small skinned animal models (pig.glb, chick.glb) animated by code, with moods.
+   Needs THREE (lazy-loaded by Scene3D). Critters.mount(el, {cast, size}) -> { stop, react(who, name), say }. */
+const Critters = (() => {
+  const URLS = { pig: "pig.glb", chick: "chick.glb" }, cache = {};
   function parse(buf) {
     const dv = new DataView(buf), jl = dv.getUint32(12, true), json = JSON.parse(new TextDecoder().decode(new Uint8Array(buf, 20, jl)));
     const bin = 20 + jl + 8, acc = (i) => {
@@ -3168,13 +3183,10 @@ const Pig = (() => {
       const T = { 5126: Float32Array, 5123: Uint16Array, 5121: Uint8Array, 5125: Uint32Array }[a.componentType];
       const r = new T(buf.slice(off, off + a.count * n * T.BYTES_PER_ELEMENT)); r.norm = a.normalized ? (a.componentType === 5121 ? 255 : 65535) : 0; r.n = n; return r;
     };
-    const pr = json.meshes[0].primitives[0], a = pr.attributes, skin = json.skins[0], mat = json.materials[0]?.pbrMetallicRoughness?.baseColorFactor || [0.95, 0.62, 0.66, 1];
-    return { json, pos: acc(a.POSITION), nor: acc(a.NORMAL), jnt: acc(a.JOINTS_0), wgt: acc(a.WEIGHTS_0), col: a.COLOR_0 !== undefined ? acc(a.COLOR_0) : null, idx: acc(pr.indices), ibm: acc(skin.inverseBindMatrices), color: mat };
+    const pr = json.meshes[0].primitives[0], a = pr.attributes, skin = json.skins[0];
+    return { json, pos: acc(a.POSITION), nor: acc(a.NORMAL), jnt: acc(a.JOINTS_0), wgt: acc(a.WEIGHTS_0), col: a.COLOR_0 !== undefined ? acc(a.COLOR_0) : null, idx: acc(pr.indices), ibm: acc(skin.inverseBindMatrices) };
   }
-  function load(url) {
-    if (data) return Promise.resolve(data);
-    return (loading = loading || fetch(url).then((r) => { if (!r.ok) throw new Error("pig"); return r.arrayBuffer(); }).then((b) => (data = parse(b))));
-  }
+  const load = (who) => cache[who] || (cache[who] = fetch(URLS[who]).then((r) => { if (!r.ok) throw new Error(who); return r.arrayBuffer(); }).then(parse));
   function build(d) {
     const T = THREE, { json } = d, nodes = json.nodes, bones = new Map();
     const mk = (i) => { if (bones.has(i)) return bones.get(i); const n = nodes[i], b = new T.Bone(); b.name = n.name; if (n.translation) b.position.fromArray(n.translation); if (n.rotation) b.quaternion.fromArray(n.rotation); if (n.scale) b.scale.fromArray(n.scale); bones.set(i, b); (n.children || []).forEach((c) => b.add(mk(c))); return b; };
@@ -3184,51 +3196,122 @@ const Pig = (() => {
     g.setAttribute("position", new T.BufferAttribute(d.pos, 3)); g.setAttribute("normal", new T.BufferAttribute(d.nor, 3));
     g.setAttribute("skinIndex", new T.BufferAttribute(new Uint16Array(d.jnt), 4)); g.setAttribute("skinWeight", new T.BufferAttribute(d.wgt, 4)); g.setIndex(new T.BufferAttribute(d.idx, 1));
     if (d.col) { const c = d.col, k = c.norm || 1, rgb = new Float32Array((c.length / c.n) * 3); for (let i = 0, v = 0; i < c.length; i += c.n, v += 3) { rgb[v] = c[i] / k; rgb[v + 1] = c[i + 1] / k; rgb[v + 2] = c[i + 2] / k; } g.setAttribute("color", new T.BufferAttribute(rgb, 3)); }
-    const m = new T.MeshStandardMaterial({ color: d.col ? new T.Color(1.05, 1.05, 1.05) : new T.Color(0.95, 0.62, 0.66), vertexColors: !!d.col, roughness: 0.7, metalness: 0 });
-    const mesh = new T.SkinnedMesh(g, m); const root = new T.Group(); roots.forEach((r) => root.add(r)); root.add(mesh); root.updateMatrixWorld(true);
+    const m = new T.MeshStandardMaterial({ color: new T.Color(1.05, 1.05, 1.05), vertexColors: !!d.col, roughness: 0.7, metalness: 0 });
+    const mesh = new T.SkinnedMesh(g, m); mesh.frustumCulled = false; const root = new T.Group(); roots.forEach((r) => root.add(r)); root.add(mesh); root.updateMatrixWorld(true);
     const inv = list.map((_, k) => new T.Matrix4().fromArray(d.ibm, k * 16)); mesh.bind(new T.Skeleton(list, inv), new T.Matrix4());
-    const byName = {}; list.forEach((b) => (byName[b.name] = b)); const rest = {}; list.forEach((b) => (rest[b.name] = b.quaternion.clone()));
-    return { root, mesh, bones: byName, rest };
+    root.updateMatrixWorld(true); mesh.skeleton.update(); mesh.computeBoundingBox(); const bb = mesh.boundingBox, size = Math.max(bb.max.x - bb.min.x, bb.max.y - bb.min.y, bb.max.z - bb.min.z);
+    const byName = {}, rest = {}; list.forEach((b) => { byName[b.name] = b; rest[b.name] = b.quaternion.clone(); });
+    return { root, mesh, bones: byName, rest, size, bb };
   }
-  // Pose: add a rotation (radians, bone-local) on top of the rest pose.
-  function pose(p, name, x, y, z) { const b = p.bones[name]; if (!b) return; b.quaternion.copy(p.rest[name]).multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(x || 0, y || 0, z || 0))); }
-  const MODES = {
-    // Happy hop with wagging tail and flapping ears.
-    hop(p, t) {
-      const k = (t * 5) % (Math.PI * 2), up = Math.max(0, Math.sin(k)), sq = Math.min(0, Math.sin(k)) * -1;
-      p.root.position.y = up * 3.2; p.root.scale.set(1 + sq * 0.04, 1 - sq * 0.07, 1 + sq * 0.04);
-      for (const n of ["front_upper.L", "front_upper.R"]) pose(p, n, -up * 0.5);
-      for (const n of ["hind_upper.L", "hind_upper.R"]) pose(p, n, up * 0.5);
-      pose(p, "head", -up * 0.25 + 0.05); for (const n of ["ear.L", "ear.R"]) pose(p, n, up * 0.6 - 0.2);
-      for (let i = 0; i < 4; i++) pose(p, i ? "tail.00" + i : "tail", 0, 0, Math.sin(t * 14 - i) * 0.5);
+  const sm = (a, b, x) => { const t = Math.min(1, Math.max(0, (x - a) / (b - a))); return t * t * (3 - 2 * t); };
+  const env = (t, dur) => Math.sin(Math.min(1, Math.max(0, t / dur)) * Math.PI); // 0 -> 1 -> 0 over dur
+  // Each critter: { who, p (built), act, t0, hold }. Pose functions add rotation on top of the rest pose.
+  function make(who, p) { return { who, p, act: null, t0: 0, next: 1.5 + Math.random() * 2, look: [0, 0], lk: [0, 0], x: 0, bob: 0, say: null }; }
+  function rot(c, n, x, y, z) { const b = c.p.bones[n]; if (!b) return; const q = c.tmpQ || (c.tmpQ = new THREE.Quaternion()), e = c.tmpE || (c.tmpE = new THREE.Euler()); e.set(x || 0, y || 0, z || 0); q.setFromEuler(e); b.quaternion.copy(c.p.rest[n]).multiply(q); }
+  const DUR = { hop: 1.6, sass: 1.8, tap: 1.6, peck: 1.4, spin: 1.2, flick: 0.9, nap: 1e9, cheer: 2.4, look: 1.6 };
+  const POSES = {
+    pig: {
+      idle(c, t) { const br = Math.sin(t * 2); c.sy = 1 + br * 0.012; rot(c, "tail", 0, 0, Math.sin(t * 2.2) * 0.15); rot(c, "head", 0.04 + c.lk[1] * -0.25, 0, 0); c.hy = c.lk[0] * 0.6; },
+      hop(c, t, k) { const w = t * 5.2, up = Math.max(0, Math.sin(w)) * k, sq = Math.max(0, -Math.sin(w)) * k; c.dy = up * 3.2; c.sx = 1 + sq * 0.04; c.sy = 1 - sq * 0.07;
+        for (const n of ["front_upper.L", "front_upper.R"]) rot(c, n, -up * 0.5); for (const n of ["hind_upper.L", "hind_upper.R"]) rot(c, n, up * 0.5);
+        rot(c, "head", -up * 0.25 + 0.05); for (const n of ["ear.L", "ear.R"]) rot(c, n, up * 0.6 - 0.2); for (let i = 0; i < 4; i++) rot(c, i ? "tail.00" + i : "tail", 0, 0, Math.sin(t * 14 - i) * 0.5); },
+      sass(c, t, k) { // head tilt, one ear flick, hip pop, smug pause
+        const a = Math.sin(Math.min(1, t / 0.5) * Math.PI / 2) * k; rot(c, "head", -0.1 * a, 0, 0.45 * a); c.hy = 0.5 * a; rot(c, "ear.L", 0.1, 0, Math.sin(t * 22) * 0.5 * env(t - 0.5, 0.6)); rot(c, "ear.R", -0.3 * a);
+        rot(c, "tail", 0, 0, Math.sin(t * 9) * 0.5 * a); rot(c, "hip.L", 0, 0, 0.12 * a); c.roll = 0.09 * a; },
+      tap(c, t, k) { // impatient foot tap with a sigh
+        const tp = Math.max(0, Math.sin(t * 11)) * k; rot(c, "front_upper.R", -tp * 0.55); rot(c, "front_lower.R", tp * 0.35); rot(c, "head", 0.1 * k, 0, -0.18 * k); c.hy = -0.35 * k; for (const n of ["ear.L", "ear.R"]) rot(c, n, 0.35 * k); c.sy = 1 + Math.sin(t * 1.6) * 0.02; },
+      cheer(c, t, k) { POSES.pig.hop(c, t, k); c.spin = env(t, DUR.cheer) * 0; },
+      spin(c, t, k) { c.spin = sm(0, 0.9, t) * Math.PI * 2; c.dy = Math.sin(sm(0, 0.9, t) * Math.PI) * 2.4; rot(c, "head", -0.12); for (const n of ["ear.L", "ear.R"]) rot(c, n, Math.sin(t * 20) * 0.3); },
+      flick(c, t, k) { rot(c, "ear.R", 0, 0, Math.sin(t * 26) * 0.55 * env(t, DUR.flick)); rot(c, "head", 0.04, 0, 0.12 * env(t, DUR.flick)); },
+      look(c, t, k) { const a = env(t, DUR.look); c.hy = Math.sin(t * 2) * 0.5 * a; rot(c, "head", 0.1 * a); },
+      nap(c, t) { const br = Math.sin(t * 1.8); c.sx = 1 + br * 0.012; c.sy = 1 + br * 0.03; rot(c, "head", 0.38 + br * 0.02); rot(c, "neck", 0.12); for (const n of ["ear.L", "ear.R"]) rot(c, n, 0.5); rot(c, "tail", 0, 0, Math.sin(t * 0.9) * 0.08); },
     },
-    // Asleep: slow breathing, head down, ears and tail still.
-    nap(p, t) {
-      const br = Math.sin(t * 1.8); p.root.position.y = 0; p.root.scale.set(1 + br * 0.012, 1 + br * 0.03, 1 + br * 0.012);
-      pose(p, "head", 0.38 + br * 0.02); pose(p, "neck", 0.12); for (const n of ["ear.L", "ear.R"]) pose(p, n, 0.5); pose(p, "tail", 0, 0, Math.sin(t * 0.9) * 0.08);
+    chick: {
+      idle(c, t) { c.sy = 1 + Math.sin(t * 3) * 0.015; rot(c, "head", c.lk[1] * -0.25, 0, Math.sin(t * 1.3) * 0.05); c.hy = c.lk[0] * 0.6; },
+      hop(c, t, k) { const w = t * 6.4, up = Math.max(0, Math.sin(w)) * k, sq = Math.max(0, -Math.sin(w)) * k; c.dy = up * 3; c.sx = 1 + sq * 0.05; c.sy = 1 - sq * 0.08; rot(c, "head", -up * 0.3); rot(c, "chest", up * 0.15); rot(c, "leg.L", up * 0.5); rot(c, "leg.R", up * 0.5); },
+      sass(c, t, k) { const a = Math.sin(Math.min(1, t / 0.4) * Math.PI / 2) * k; rot(c, "head", -0.15 * a, 0, -0.4 * a); c.hy = -0.45 * a; rot(c, "neck", 0.05 * a, 0, -0.15 * a); c.roll = -0.08 * a; },
+      tap(c, t, k) { const tp = Math.max(0, Math.sin(t * 12)) * k; rot(c, "leg.L", -tp * 0.6); rot(c, "head", 0.12 * k, 0, 0.2 * k); c.hy = 0.35 * k; },
+      peck(c, t, k) { const p = Math.max(0, Math.sin(t * 9)) * k; rot(c, "neck", p * 0.55); rot(c, "head", p * 0.5); rot(c, "chest", p * 0.1); },
+      cheer(c, t, k) { POSES.chick.hop(c, t, k); },
+      spin(c, t, k) { c.spin = sm(0, 0.9, t) * Math.PI * 2; c.dy = Math.sin(sm(0, 0.9, t) * Math.PI) * 2.6; },
+      flick(c, t, k) { rot(c, "head", 0, 0, Math.sin(t * 20) * 0.25 * env(t, DUR.flick)); },
+      look(c, t, k) { const a = env(t, DUR.look); c.hy = Math.sin(t * 2.4) * 0.6 * a; },
+      nap(c, t) { const br = Math.sin(t * 2); c.sy = 1 + br * 0.03; rot(c, "head", 0.35); rot(c, "neck", 0.2); },
     },
   };
-  // Show a pig in `el` (a div). Returns { stop() }. Camera and size come from the model's own bounds.
-  function mount(el, { mode = "hop", size = 140, yaw = 0.7 } = {}) {
-    if (typeof THREE === "undefined") return { stop() {} };
-    let alive = true, raf = 0, rnd = null;
-    const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
-    load(Pig.url).then((d) => {
-      if (!alive) return;
-      const T = THREE, p = build(d), sc = new T.Scene(), s = 1 / 22; p.root.scale.setScalar(1); const holder = new T.Group(); holder.add(p.root); holder.scale.setScalar(s); holder.rotation.y = yaw; sc.add(holder);
-      sc.add(new T.HemisphereLight(0xffffff, 0xe3c6dc, 1.5)); const dl = new T.DirectionalLight(0xffffff, 1.4); dl.position.set(2, 3, 3); sc.add(dl);
-      const cam = new T.PerspectiveCamera(30, 1, 0.1, 20); cam.position.set(0, 0.62, 2.9); cam.lookAt(0, 0.45, 0);
-      try { rnd = new T.WebGLRenderer({ antialias: true, alpha: true }); } catch (e) { return; }
-      rnd.setPixelRatio(Math.min(2, window.devicePixelRatio || 1)); rnd.setSize(size, size); rnd.domElement.className = "pig-cv"; rnd.domElement.setAttribute("aria-hidden", "true"); el.appendChild(rnd.domElement);
-      const t0 = performance.now(), step = () => { if (!alive) return; const t = (performance.now() - t0) / 1000; MODES[mode](p, calm ? 0.4 : t); p.root.updateMatrixWorld(true); rnd.render(sc, cam); if (!calm) raf = requestAnimationFrame(step); };
-      step();
-    }).catch(() => {});
-    return { stop() { alive = false; cancelAnimationFrame(raf); if (rnd) { rnd.dispose(); rnd.domElement.remove(); } } };
+  const IDLE_PICK = { pig: ["flick", "look", "sass", "flick", "tap"], chick: ["peck", "look", "peck", "flick", "sass"] };
+  function frame(c, now, calm) {
+    const t = now / 1000; for (const n in c.p.bones) c.p.bones[n].quaternion.copy(c.p.rest[n]);
+    c.dy = 0; c.sx = 1; c.sy = 1; c.hy = 0; c.roll = 0; c.spin = 0; const P = POSES[c.who];
+    if (!c.act && !c.base && !calm && t > c.next) { const a = IDLE_PICK[c.who][Math.floor(Math.random() * 5)]; c.act = a; c.t0 = t; }
+    P.idle(c, t);
+    const base = c.base; if (base) P[base](c, t, 1);
+    if (c.act) { const lt = t - c.t0, dur = DUR[c.act] || 1.5; if (lt > dur) { c.act = null; c.next = t + 2.2 + Math.random() * 3; } else { const k = Math.min(1, lt / 0.25) * Math.min(1, (dur - lt) / 0.25); P[c.act](c, lt, k); } }
+    for (const n of ["head"]) { const b = c.p.bones[n]; if (b && c.hy) b.quaternion.multiply(new THREE.Quaternion().setFromEuler(new THREE.Euler(0, c.hy, 0))); }
   }
-  return { mount, load, url: "pig.glb", _build: build, _pose: pose, MODES };
+  function mount(el, { cast = ["pig"], base = null, w = 140, h = 140, yaw = 0.5, spread = 0.62, zoom = 1, camY = 0.5 } = {}) {
+    if (typeof THREE === "undefined") return { stop() {}, react() {} };
+    let alive = true, raf = 0, rnd = null, crit = []; const calm = matchMedia("(prefers-reduced-motion: reduce)").matches;
+    let px = 0, py = 0; const mv = (e) => { const r = el.getBoundingClientRect(), t = e.touches ? e.touches[0] : e; if (!t) return; px = Math.max(-1, Math.min(1, (t.clientX - (r.left + r.width / 2)) / 220)); py = Math.max(-1, Math.min(1, (t.clientY - (r.top + r.height / 2)) / 220)); };
+    addEventListener("pointermove", mv, { passive: true }); addEventListener("touchstart", mv, { passive: true });
+    Promise.all(cast.map(load)).then((ds) => {
+      if (!alive) return; const T = THREE, sc = new T.Scene();
+      ds.forEach((d, i) => { const who = cast[i], p = build(d), c = make(who, p), holder = new T.Group(), inner = new T.Group(); inner.add(p.root); const s = (who === "pig" ? 0.95 : 1.05) / p.size; inner.scale.setScalar(s); inner.position.set(-(p.bb.min.x + p.bb.max.x) / 2 * s, -p.bb.min.y * s, -(p.bb.min.z + p.bb.max.z) / 2 * s); holder.add(inner); holder.rotation.y = (i % 2 ? -1 : 1) * yaw; holder.position.x = cast.length === 1 ? 0 : (i - (cast.length - 1) / 2) * spread * 1.6; c.holder = holder; c.inner = inner; c.s = s; c.base = base; sc.add(holder); crit.push(c); });
+      sc.add(new T.HemisphereLight(0xffffff, 0xe3c6dc, 1.5)); const dl = new T.DirectionalLight(0xffffff, 1.4); dl.position.set(2, 3, 3); sc.add(dl);
+      const cam = new T.PerspectiveCamera(30, w / h, 0.1, 20); cam.position.set(0, camY + 0.12, (3.4 * Math.max(1, cast.length * 0.62)) / zoom); cam.lookAt(0, camY, 0);
+      try { rnd = new T.WebGLRenderer({ antialias: true, alpha: true }); } catch (e) { return; }
+      rnd.setPixelRatio(Math.min(2, devicePixelRatio || 1)); rnd.setSize(w, h); rnd.domElement.className = "pig-cv"; rnd.domElement.setAttribute("aria-hidden", "true"); el.appendChild(rnd.domElement);
+      const step = () => { if (!alive) return; if (!el.isConnected || document.hidden) { if (!calm) raf = requestAnimationFrame(step); return; } const now = performance.now();
+        crit.forEach((c) => { c.lk[0] += (px - c.lk[0]) * 0.1; c.lk[1] += (py - c.lk[1]) * 0.1; frame(c, calm ? 400 : now, calm); const gap = c.holder; gap.position.y = c.dy * c.s; c.inner.scale.set(c.s * c.sx, c.s * c.sy, c.s * c.sx); gap.rotation.y = (crit.indexOf(c) % 2 ? -1 : 1) * yaw + c.spin + c.lk[0] * 0.35; gap.rotation.z = c.roll; c.p.root.updateMatrixWorld(true); });
+        rnd.render(sc, cam); if (!calm) raf = requestAnimationFrame(step); };
+      step(); el._crit = crit; el._dbg = { cam, sc };
+    }).catch(() => {});
+    return {
+      stop() { alive = false; cancelAnimationFrame(raf); removeEventListener("pointermove", mv); removeEventListener("touchstart", mv); if (rnd) { rnd.dispose(); rnd.domElement.remove(); } },
+      react(who, name) { const t = performance.now() / 1000; (el._crit || []).forEach((c) => { if (!who || c.who === who) { c.act = name; c.t0 = t; } }); },
+    };
+  }
+  return { mount, load, POSES, DUR };
 })();
 
+const critOn = () => lsGet("wp:pig") !== "0" && !matchMedia("(prefers-reduced-motion: reduce)").matches;
 const pigOn = () => lsGet("wp:pig") !== "0" && typeof THREE !== "undefined";
+const QUIPS = {
+  pig: ["Oh, you're back.", "Lift something. Anything.", "Chop chop.", "Reps don't count themselves.", "Snacks later. Squats first.", "Rest day? Bold.", "I'm not judging. Much.", "Look at you, poking a pig.", "Hydrate or diedrate.", "We believe in you. Mostly."],
+  chick: ["Bok. Five more.", "Peck peck. Pick up a weight.", "Bok bok. Stretch first.", "Tiny but mighty.", "Bok! Eat protein.", "Don't be chicken."],
+  done: ["Okay, show-off.", "Look at you!", "That was cute. Do it again tomorrow.", "Bok! Legend."],
+};
+let mascotEl = null, mascotH = null, sayT = 0;
+function mascotSay(who, txt) {
+  const b = mascotEl && mascotEl.querySelector(".mascot-say"); if (!b) return;
+  b.textContent = txt; b.dataset.who = who; b.hidden = false; clearTimeout(sayT); sayT = setTimeout(() => { b.hidden = true; }, 2800);
+}
+function mascotTap(e) {
+  if (!mascotH) return; const r = mascotEl.getBoundingClientRect(), who = e.clientX < r.left + r.width / 2 ? "pig" : "chick";
+  const did = (typeof dayStatus === "function" && S && Object.values(S.sets || {}).some((v) => v && v.done && v.at && dKey(v.at) === dKey(Date.now())));
+  const pool = did && Math.random() < 0.5 ? QUIPS.done : QUIPS[who], act = ["hop", "spin", "sass"][Math.floor(Math.random() * 3)];
+  mascotH.react(who, act); mascotSay(who, pool[Math.floor(Math.random() * pool.length)]);
+  try { navigator.vibrate && navigator.vibrate(12); } catch (x) {}
+}
+function attachMascot() {
+  const slot = document.querySelector("#view-home .mascot-slot"); if (!slot || !critOn()) return;
+  if (!mascotEl) {
+    mascotEl = document.createElement("div"); mascotEl.className = "mascot"; mascotEl.innerHTML = `<div class="mascot-cv"></div><div class="mascot-say" role="status" hidden></div>`;
+    mascotEl.addEventListener("pointerdown", mascotTap);
+    Scene3D.load().then((T) => { if (T && !mascotH) mascotH = Critters.mount(mascotEl.querySelector(".mascot-cv"), { cast: ["pig", "chick"], w: 190, h: 110, yaw: 0.4, spread: 0.55, zoom: 1.5, camY: 0.58 }); });
+  }
+  slot.appendChild(mascotEl);
+}
+// A little 3D feel: cards tip toward your finger while pressed.
+(function () {
+  const sel = ".hcard, .stat, .stt, .chart", calm = matchMedia("(prefers-reduced-motion: reduce)").matches; let cur = null;
+  const tilt = (e) => { const r = cur.getBoundingClientRect(), x = ((e.clientX - r.left) / r.width - 0.5) * 2, y = ((e.clientY - r.top) / r.height - 0.5) * 2; cur.style.transform = `perspective(700px) rotateX(${(-y * 5).toFixed(1)}deg) rotateY(${(x * 6).toFixed(1)}deg) scale(.985)`; };
+  document.addEventListener("pointerdown", (e) => { if (calm) return; const c = e.target.closest && e.target.closest(sel); if (!c || e.target.closest("button, input, a, .mascot")) return; cur = c; tilt(e); });
+  addEventListener("pointermove", (e) => { if (cur) tilt(e); }, { passive: true });
+  const end = () => { if (cur) { cur.style.transform = ""; cur = null; } };
+  addEventListener("pointerup", end); addEventListener("pointercancel", end);
+})();
+
 function celebrate({ big, small, stats }) {
   Rest.stop();
   document.querySelector(".celebrate")?.remove();
@@ -3245,7 +3328,7 @@ function celebrate({ big, small, stats }) {
   document.body.appendChild(el);
   // 3D burst when the library is already loaded; otherwise (or if it can't start) the flat confetti.
   if (want3d && !Scene3D.burst(el)) el.querySelector(".confetti").innerHTML = flat();
-  let pg = null; if (!calm && pigOn()) { pg = Pig.mount(el.querySelector(".cele-pig"), { mode: "hop", size: 120, yaw: 0.6 }); el.querySelector(".cele-card").classList.add("pigged"); }
+  let pg = null; if (!calm && pigOn()) { pg = Critters.mount(el.querySelector(".cele-pig"), { cast: ["pig", "chick"], base: "cheer", w: 160, h: 110, yaw: 0.5, spread: 0.55, zoom: 1.25, camY: 0.55 }); el.querySelector(".cele-card").classList.add("pigged"); }
   const rm = () => { if (pg) pg.stop(); el.remove(); };
   const t = setTimeout(rm, 12000);
   el.querySelector("[data-cele-close]").addEventListener("click", () => { clearTimeout(t); rm(); });
@@ -3271,7 +3354,7 @@ document.addEventListener("click", async (ev) => {
   if (d.demoOpen !== undefined) { const [, dd, ee] = d.demoOpen.split("-"); const k = `${dd}-${ee}`; openDemo = openDemo === k ? null : k; renderAll(); return; }
   if (d.tank) { showTank = !showTank; renderAll(); return; }
   if (d.prefmap) { lsSet("wp:map", d.prefmap); renderAll(); return; }
-  if (d.prefpig) { lsSet("wp:pig", d.prefpig); renderAll(); return; }
+  if (d.prefpig) { lsSet("wp:pig", d.prefpig); if (d.prefpig === "0" && mascotEl) { mascotEl.remove(); if (mascotH) mascotH.stop(); mascotEl = null; mascotH = null; } renderAll(); return; }
   if (d.homego) {
     if (d.homego === "mine") tab = "mine";
     else if (d.homego === "lib") { const nx = nextUp(); if (nx) { cycle = nx.c; day = nx.d; } tab = "program"; libOpen = true; libPick = null; libMsg = ""; }

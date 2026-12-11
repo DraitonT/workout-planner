@@ -775,7 +775,9 @@ body.focus .bm3d-wrap, body.focus .bm-wrap { transform: none; }
 button.info { position: relative; }
 button.info::after { content: ""; position: absolute; inset: -9px; }
 #roam-cues { position: fixed; inset: 0; pointer-events: none; z-index: 31; }
-.hcard.fin { text-align: center; gap: 8px; }\n.hcard.fin .finrow { display: flex; gap: 8px; justify-content: center; }\n.hcard.fin .btn.main { width: 100%; }
+.hcard.fin { text-align: center; gap: 8px; align-items: stretch; }
+.hcard.fin .finrow { display: flex; gap: 8px; justify-content: center; }
+.hcard.fin .btn.main { align-self: stretch; width: 100%; margin-top: 8px; }
 </style>
 </head>
 <body>
@@ -2000,7 +2002,7 @@ const Coach = (() => {
 /* ===== Saved state =====
    One object per person. Kept in this browser, and also in the person's
    Claude account when the page is allowed to save there. */
-const BUILD = "261210154248";
+const BUILD = "261211042227";
 const KEY = "wp:v2:" + PROGRAM.name;
 const OLD_KEY = "wp:" + PROGRAM.name;
 function blank() { return { v: 2, addEx: {}, addSeq: 0, unit: "lb", unitAt: 0, updatedAt: 0, resetAt: 0, run: 0, sets: {}, extra: {}, custom: [], sessions: [], gone: [], active: null, swap: {} }; }

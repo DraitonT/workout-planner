@@ -917,6 +917,21 @@ html.orbit-lock, html.orbit-lock body { overflow: hidden; }
 .guide-row { display: flex; gap: 8px; margin-top: 10px; }
 .guide-row .pill { flex: 1; min-height: 44px; }
 @media (prefers-reduced-motion: reduce) { .gd, .gd-card { transition: none; } }
+
+/* ===== Apple Health ===== */
+.hk-btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 44px; margin-top: 10px; border-radius: 12px; border: 0; background: #ff2d55; color: #fff; font: inherit; font-weight: 700; font-size: 15px; }
+.hk-btn svg { width: 18px; height: 18px; flex: none; }
+.hk-btn.sent { background: color-mix(in oklab, #ff2d55 14%, var(--surface)); color: var(--fg); font-weight: 600; }
+.cele-card .hk-btn { margin-top: 8px; }
+.cele-card.hk-on { flex-wrap: wrap; }
+.cele-card.hk-on .hk-btn { flex: 1 0 100%; }
+.sp-act .hk-btn { max-width: 340px; margin: 10px auto 0; }
+.hk-set details { margin-top: 8px; }
+.hk-set summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; color: var(--accent-ink); font-weight: 600; }
+.hk-set ol { margin: 4px 0 8px; padding-left: 20px; line-height: 1.5; }
+.hk-set ol li { margin: 2px 0; }
+.hk-set code { font-size: 13px; background: color-mix(in oklab, var(--fg) 8%, transparent); padding: 1px 5px; border-radius: 5px; }
+.hk-set a.pill { text-decoration: none; display: inline-flex; align-items: center; }
 </style>
 </head>
 <body>
@@ -2142,7 +2157,7 @@ const Coach = (() => {
 /* ===== Saved state =====
    One object per person. Kept in this browser, and also in the person's
    Claude account when the page is allowed to save there. */
-const BUILD = "261214152423";
+const BUILD = "261214152447";
 const KEY = "wp:v2:" + PROGRAM.name;
 const OLD_KEY = "wp:" + PROGRAM.name;
 function blank() { return { v: 2, addEx: {}, addSeq: 0, unit: "lb", unitAt: 0, updatedAt: 0, resetAt: 0, run: 0, sets: {}, extra: {}, custom: [], sessions: [], gone: [], active: null, swap: {} }; }
@@ -2728,7 +2743,7 @@ function renderSettings() {
   const rest = lsGet("wp:rest") || "auto", beep = lsGet("wp:beep") !== "0", mw = myWeights();
   const rp = [["auto", "Auto"], ["60", "1 min"], ["90", "90 sec"], ["120", "2 min"], ["180", "3 min"], ["off", "Off"]].map(([v, l]) => `<button class="pill" type="button" data-optrest="${v}" aria-pressed="${rest === v}">${l}</button>`).join("");
   $("settings-top").innerHTML = `<div class="opts" role="group" aria-label="Workout settings"><h3>Workout screen</h3><div class="seg"><button class="pill" type="button" data-prefmap="${lsGet("wp:map") === "0" ? "1" : "0"}" aria-pressed="${lsGet("wp:map") !== "0"}">Muscle map ${lsGet("wp:map") === "0" ? "off" : "on"}</button><button class="pill" type="button" data-prefpig="${lsGet("wp:pig") === "0" ? "1" : "0"}" aria-pressed="${lsGet("wp:pig") !== "0"}">Pig and chick ${lsGet("wp:pig") === "0" ? "off" : "on"}</button></div><h3>Help</h3><div class="seg"><button class="pill" type="button" data-guide="open">How it works</button></div><h3>Rest timer</h3><div class="seg">${rp}</div><div class="seg" style="margin-top:6px"><button class="pill" type="button" data-optbeep="1" aria-pressed="${beep}">Sound ${beep ? "on" : "off"}</button></div>${window.Watch ? Watch.settingsHTML() : ""}
-    <h3>My weights (${UNIT})</h3><input type="text" id="myw-in2" inputmode="decimal" value="${mw ? esc(mw.join(", ")) : ""}" placeholder="Like 5, 10, 12.5, 15, 20" aria-label="The weights you own, in ${UNIT}">
+    ${hkSettings()}<h3>My weights (${UNIT})</h3><input type="text" id="myw-in2" inputmode="decimal" value="${mw ? esc(mw.join(", ")) : ""}" placeholder="Like 5, 10, 12.5, 15, 20" aria-label="The weights you own, in ${UNIT}">
     <div class="seg" style="margin-top:6px"><button class="pill" type="button" data-mywpreset="light" aria-pressed="false">${UNIT === "kg" ? "2.5s up to 25" : "5s up to 50"}</button><button class="pill" type="button" data-mywpreset="fine" aria-pressed="false">${UNIT === "kg" ? "1s up to 25" : "2.5s up to 50"}</button><button class="pill" type="button" data-mywpreset="clear" aria-pressed="false">Reset</button></div>
     <p class="muted">Leave blank for the usual sizes.</p></div>`;
 }
@@ -3308,7 +3323,7 @@ function toggle(key) {
   if ((S.sets[key]?.done || (key.startsWith("a-") && S.active?.entries?.[key]?.done)) && !allNow) { Rest.start(restSecsFor(key), key); nextSet(key); } else Rest.stop();
   if (pk && !dayWas && v.done) {
     const st = dayStatus(pk[1], pk[2]);
-    if (st.total && st.done === st.total) { (cycleComplete(pk[1]) && !nextUp() ? spaceFinish : celebrate)({ ...(cycleComplete(pk[1]) ? { big: nextUp() ? `Week ${pk[1]} complete!` : "Program complete!", small: !nextUp() ? "That's the whole program. Amazing work." : "A whole week of workouts. Amazing." } : { big: `${PROGRAM.days[pk[2]].name} done!`, small: "Great job. See you next workout." }), stats: cycleComplete(pk[1]) && !nextUp() ? runStats() : dayStats(pk[1], pk[2]) }); exitFocus(); }
+    if (st.total && st.done === st.total) { (cycleComplete(pk[1]) && !nextUp() ? spaceFinish : celebrate)({ ...(cycleComplete(pk[1]) ? { big: nextUp() ? `Week ${pk[1]} complete!` : "Program complete!", small: !nextUp() ? "That's the whole program. Amazing work." : "A whole week of workouts. Amazing." } : { big: `${PROGRAM.days[pk[2]].name} done!`, small: "Great job. See you next workout." }), stats: cycleComplete(pk[1]) && !nextUp() ? runStats() : dayStats(pk[1], pk[2]) }); exitFocus(); hkAfter(hkDay(pk[1], pk[2])); }
   }
 }
 /* ===== New bests: beat every earlier set of the same exercise ===== */
@@ -3650,6 +3665,61 @@ document.addEventListener("keydown", (e) => { if (e.key === "Escape" && document
 function guideAuto() {
   if (lsGet("wp:guide") || Object.keys(S.sets || {}).length) return;
   setTimeout(() => { if (!lsGet("wp:guide") && !Object.keys(S.sets || {}).length && tab === "home" && !document.querySelector(".gd")) guideOpen(0); }, 900);
+}
+
+/* ===== Apple Health (through a free iOS Shortcut; web pages can't reach HealthKit) ===== */
+const HK_NAME = "Workout to Health";
+const HK_GET = ""; // iCloud link to the shared Shortcut; when blank, Settings shows the build steps
+const HK_HEART = `<svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M12 21s-7.5-4.6-9.6-9.2C.9 8.4 3 4.5 6.7 4.5c2.1 0 3.6 1.1 4.3 2.4.7-1.3 2.2-2.4 4.3-2.4 3.7 0 5.8 3.9 4.3 7.3C19.5 16.4 12 21 12 21z"/></svg>`;
+const hkMode = () => lsGet("wp:hk") || "off"; // off | ask | auto
+const hkDone = () => { try { return JSON.parse(lsGet("wp:hk-done") || "[]"); } catch (e) { return []; } };
+const hkIsDone = (id) => hkDone().includes(id);
+function hkMark(id) { const a = hkDone().filter((x) => x !== id); a.push(id); lsSet("wp:hk-done", JSON.stringify(a.slice(-60))); }
+const hkLocal = (t) => { const d = new Date(t), p = (n) => String(n).padStart(2, "0"); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`; };
+// sets: [{ at, w, r, bw }]. started: optional start time (custom workouts record one).
+function hkBuild(id, name, sets, started) {
+  if (!sets.length) return null;
+  const now = Date.now(), times = sets.map((x) => x.at).filter(Boolean).sort((a, b) => a - b);
+  let end = times.length ? times[times.length - 1] : now; if (now - end < 20 * 60000) end = now; else end += 60000;
+  let start = started || (times.length ? times[0] - 90000 : end - sets.length * 150000);
+  // Sets spread over several days (or a bad clock): fall back to about 2.5 minutes a set.
+  if (end - start > 4 * 3600000 || end <= start) start = end - Math.max(5, sets.length * 2.5) * 60000;
+  const minutes = Math.max(1, Math.round((end - start) / 60000));
+  const volume = Math.round(sets.reduce((a, x) => a + (x.bw ? 0 : num(x.w) * num(x.r)), 0));
+  const reps = sets.reduce((a, x) => a + (num(x.r) || 0), 0);
+  return { id, name, start: hkLocal(start), end: hkLocal(start + minutes * 60000), minutes, sets: sets.length, reps, volume, unit: UNIT };
+}
+function hkDay(c, d) {
+  const sets = [];
+  for (const { e, ex } of dayEx(c, d)) for (let i = 0; i < setCount(c, d, e); i++) { const v = S.sets[pKey(c, d, e, i)]; if (v?.done) sets.push({ at: v.at || v.u, w: v.w, r: v.r, bw: ex.bodyweight }); }
+  return hkBuild(`p-${S.run || 0}-${c}-${d}`, PROGRAM.days[d].name, sets);
+}
+function hkActive() {
+  if (!S.active) return null;
+  const sets = [];
+  S.active.workout.exercises.forEach((ex, e) => { for (let i = 0; i < activeCount(e); i++) { const v = S.active.entries[`a-${e}-${i}`]; if (v && v.done) sets.push({ at: v.at || v.u, w: v.w, r: v.r, bw: ex.bw || BW.has(canon(ex.name)) }); } });
+  return hkBuild(`a-${S.active.started || Date.now()}`, S.active.workout.name, sets, S.active.started);
+}
+const hkUrl = (p) => "shortcuts://run-shortcut?name=" + encodeURIComponent(HK_NAME) + "&input=text&text=" + encodeURIComponent(JSON.stringify(p));
+let hkLast = null;
+function hkSend(p) { if (!p) return; hkMark(p.id); window.hkLastUrl = hkUrl(p); try { window.location.href = window.hkLastUrl; } catch (e) {} }
+function hkButton(p) { const sent = hkIsDone(p.id); return `<button class="hk-btn${sent ? " sent" : ""}" type="button" data-hksend="1">${HK_HEART}${sent ? "Sent to Apple Health · send again" : "Save to Apple Health"}</button>`; }
+// Call right after the finish celebration is on screen, inside the same tap.
+function hkAfter(p) {
+  const m = hkMode(); if (m === "off" || !p) return;
+  hkLast = p;
+  if (m === "auto" && !hkIsDone(p.id)) { hkSend(p); }
+  const card = document.querySelector(".celebrate .cele-card") || document.querySelector(".space .sp-act");
+  if (card) { card.classList.add("hk-on"); card.insertAdjacentHTML("beforeend", hkButton(p)); }
+}
+function hkSettings() {
+  const m = hkMode();
+  const pills = [["off", "Off"], ["ask", "Ask after each workout"], ["auto", "Automatic"]].map(([v, l]) => `<button class="pill" type="button" data-hk="${v}" aria-pressed="${m === v}">${l}</button>`).join("");
+  const steps = `<ol><li>Open the <b>Shortcuts</b> app and tap <b>+</b>.</li><li>Name it exactly <code>${HK_NAME}</code>.</li><li>Add <b>Get Dictionary from Input</b> (input: Shortcut Input).</li><li>Add <b>Get Dictionary Value</b>: Value for <code>start</code>. Then <b>Get Dates from Input</b> on it.</li><li>Add <b>Get Dictionary Value</b>: Value for <code>minutes</code> in the Dictionary.</li><li>Add <b>Log Workout</b>: type <b>Traditional Strength Training</b>, Date = Dates, Duration = the minutes value (unit: min).</li><li>Optional: <b>Show Notification</b> "Saved to Health".</li><li>Run it once from here with <b>Send a test workout</b> and tap <b>Allow</b> when it asks for Health access.</li></ol>`;
+  return `<div class="hk-set"><h3>Apple Health</h3><div class="seg">${pills}</div>
+    <p class="muted">Each finished workout is logged as Strength Training in the Health and Fitness apps, using a free Shortcut. iPhone only. The Shortcuts app opens for a second, then swipe back.</p>
+    ${m !== "off" ? `<div class="seg">${HK_GET ? `<a class="pill" href="${HK_GET}" target="_blank" rel="noopener">Get the shortcut</a>` : ""}<button class="pill" type="button" data-hktest="1">Send a test workout</button></div>
+    <details${HK_GET ? "" : " open"}><summary>${HK_GET ? "Or build it yourself" : "One-time setup (about 2 minutes)"}</summary>${steps}<p class="muted">The test logs a 1-minute workout named "Test". You can delete it in Health under Workouts.</p></details>` : ""}</div>`;
 }
 /* ===== Quick actions sheet (center plus) and the space finale ===== */
 function closeSheet() { const q = document.querySelector(".qs"); if (!q) return; q.classList.remove("on"); setTimeout(() => q.remove(), 220); }
@@ -4018,7 +4088,7 @@ document.addEventListener("click", async (ev) => {
   if (orbitFull && t.closest(".orbit-full") && (d.homego !== undefined || d.goto !== undefined)) closeOrbitFull();
   if (d.orbit !== undefined) { orbitSel = +d.orbit; paintOrbit(); if (orbitH) orbitH.select(orbitSel, true); return; }
   if (t.closest(".qs")) closeSheet();
-  if (t.closest(".space") && !d.sp && d.guide === undefined) closeSpace();
+  if (t.closest(".space") && !d.sp && d.guide === undefined && d.hksend === undefined) closeSpace();
   if (d.qsopen !== undefined) { openSheet(); return; }
   if (d.qs === "close") return;
   if (d.qs === "new") { tab = "mine"; focus = false; editing = { id: null, name: "", exercises: [newEx()] }; editErr = ""; renderAll(); window.scrollTo({ top: 0 }); return; }
@@ -4038,7 +4108,7 @@ document.addEventListener("click", async (ev) => {
   if (d.tank) { showTank = !showTank; renderAll(); return; }
   if (d.prefmap) { lsSet("wp:map", d.prefmap); renderAll(); return; }
   if (d.prefpig) { lsSet("wp:pig", d.prefpig); if (d.prefpig === "0" && mascotEl) { mascotEl.remove(); if (mascotH) mascotH.stop(); mascotEl = null; mascotH = null; } renderAll(); return; }
-  if (d.fin) {
+  if (d.fin === "again" || d.fin === "mine" || d.fin === "progress") {
     if (d.fin === "again") { if ((S.run || 0) >= 12) return; S.run = (S.run || 0) + 1; cycle = 1; day = 0; tab = "home"; focus = false; touch(); renderAll(); window.scrollTo({ top: 0 }); }
     else { tab = d.fin === "mine" ? "mine" : "progress"; focus = false; renderAll(); window.scrollTo({ top: 0 }); }
     return;
@@ -4060,6 +4130,9 @@ document.addEventListener("click", async (ev) => {
   if (d.warm !== undefined) { warmOpen = warmOpen === d.warm ? null : d.warm; renderAll(); return; }
   if (d.opts) { optsOpen = !optsOpen; renderAll(); return; }
   if (d.optrest !== undefined) { lsSet("wp:rest", d.optrest); renderAll(); return; }
+  if (d.hk) { lsSet("wp:hk", d.hk); renderAll(); return; }
+  if (d.hksend) { if (hkLast) { hkSend(hkLast); t.classList.add("sent"); t.innerHTML = HK_HEART + "Sent to Apple Health · send again"; } return; }
+  if (d.hktest) { const n = Date.now(); hkSend({ id: "test-" + n, name: "Test", start: hkLocal(n - 60000), end: hkLocal(n), minutes: 1, sets: 0, reps: 0, volume: 0, unit: UNIT, test: true }); return; }
   if (d.optbeep) { lsSet("wp:beep", lsGet("wp:beep") === "0" ? "1" : "0"); renderAll(); return; }
   if (d.mywpreset) {
     const up = (step, max) => { const a = []; for (let x = step; x <= max + 1e-9; x += step) a.push(Math.round(x * 100) / 100); return a; };
@@ -4102,7 +4175,7 @@ document.addEventListener("click", async (ev) => {
       for (const { e } of dayEx(cycle, day)) for (let i = 0; i < setCount(cycle, day, e); i++) { const k = pKey(cycle, day, e, i), v = S.sets[k] || {}; if (!v.done && !v.skip && !v.cut) { v.cut = true; v.u = t0; S.sets[k] = v; } }
       finishAsk = null; Rest.stop(); touch(); renderAll();
       celebrate({ big: `${PROGRAM.days[day].name} done!`, small: "Finished early. Nice work.", stats: dayStats(cycle, day) });
-      exitFocus(); return;
+      exitFocus(); hkAfter(hkDay(cycle, day)); return;
     }
     renderAll(); return;
   }
@@ -4194,13 +4267,14 @@ document.addEventListener("click", async (ev) => {
     // falls through
     case "finish-yes": {
       confirmDel = null;
+      const hkP = hkActive();
       const sets = [];
       S.active.workout.exercises.forEach((ex, e) => { for (let i = 0; i < activeCount(e); i++) { const v = S.active.entries[`a-${e}-${i}`]; if (v && v.done) sets.push({ ex: ex.name, w: v.w || "", r: v.r || "", ...(v.t ? { t: v.t } : {}) }); } });
       if (sets.length) S.sessions.push({ id: uid(), name: S.active.workout.name, date: Date.now(), sets, ...(UNIT === "kg" ? { un: "kg" } : {}) });
       savedMsg = sets.length ? `Saved: ${S.active.workout.name}, ${sets.length} set${sets.length === 1 ? "" : "s"}.` : "Nothing was logged, so nothing was saved.";
       if (sets.length) { const bw = (n) => BW.has(canon(n)) || S.active.workout.exercises.some((x) => x.name === n && x.bw); const lifted = sets.reduce((a, x) => a + (bw(x.ex) ? 0 : num(x.w) * num(x.r)), 0), bests = Object.values(S.active.entries).filter((v) => v.done && v.pr).length;
         celebrate({ big: `${S.active.workout.name} done!`, small: "Nice work.", stats: statRow(sets.length, lifted, bests) }); }
-      S.active = null; S.resetActive = Date.now(); touch(); break;
+      S.active = null; S.resetActive = Date.now(); touch(); if (sets.length) hkAfter(hkP); break;
     }
     case "backup":
       try { const dt = new Date(), p2 = (n) => String(n).padStart(2, "0"); await downloads.save({ filename: `workout-progress-${dt.getFullYear()}-${p2(dt.getMonth() + 1)}-${p2(dt.getDate())}.json`, data: JSON.stringify(S, null, 1) }); restoreMsg = "Backup saved."; try { localStorage.setItem(BK_KEY, String(Date.now())); } catch (e) {} }

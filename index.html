@@ -919,13 +919,17 @@ html.orbit-lock, html.orbit-lock body { overflow: hidden; }
 @media (prefers-reduced-motion: reduce) { .gd, .gd-card { transition: none; } }
 
 /* ===== Apple Health ===== */
-.hk-btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 44px; margin-top: 10px; border-radius: 12px; border: 0; background: #ff2d55; color: #fff; font: inherit; font-weight: 700; font-size: 15px; }
+.hk-btn:focus-visible { outline: 3px solid #fff; outline-offset: 2px; box-shadow: 0 0 0 5px #1b1b1b; }
+.cele-card [data-cele-close] { min-height: 44px; }
+.hk-set code { overflow-wrap: anywhere; }
+.hk-set ol { padding-left: 24px; }
+.hk-btn { display: flex; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 44px; margin-top: 10px; border-radius: 12px; border: 0; background: #d6173f; color: #fff; font: inherit; font-weight: 700; font-size: 15px; }
 .hk-btn svg { width: 18px; height: 18px; flex: none; }
-.hk-btn.sent { background: color-mix(in oklab, #ff2d55 14%, var(--surface)); color: var(--fg); font-weight: 600; }
+.hk-btn.sent { background: color-mix(in oklab, #d6173f 14%, var(--surface)); color: var(--fg); font-weight: 600; }
 .cele-card .hk-btn { margin-top: 8px; }
 .cele-card.hk-on { flex-wrap: wrap; }
 .cele-card.hk-on .hk-btn { flex: 1 0 100%; }
-.sp-act .hk-btn { max-width: 340px; margin: 10px auto 0; }
+.sp-act .hk-btn { box-shadow: 0 0 0 2px #fff inset; max-width: 360px; margin: 10px auto 0; }
 .hk-set details { margin-top: 8px; }
 .hk-set summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; color: var(--accent-ink); font-weight: 600; }
 .hk-set ol { margin: 4px 0 8px; padding-left: 20px; line-height: 1.5; }
@@ -2157,7 +2161,7 @@ const Coach = (() => {
 /* ===== Saved state =====
    One object per person. Kept in this browser, and also in the person's
    Claude account when the page is allowed to save there. */
-const BUILD = "261214152447";
+const BUILD = "261214213038";
 const KEY = "wp:v2:" + PROGRAM.name;
 const OLD_KEY = "wp:" + PROGRAM.name;
 function blank() { return { v: 2, addEx: {}, addSeq: 0, unit: "lb", unitAt: 0, updatedAt: 0, resetAt: 0, run: 0, sets: {}, extra: {}, custom: [], sessions: [], gone: [], active: null, swap: {} }; }
@@ -3622,7 +3626,7 @@ function celebrate({ big, small, stats }) {
   if (want3d && !Scene3D.burst(el)) el.querySelector(".confetti").innerHTML = flat();
   let pg = null; if (!calm && pigOn()) { pg = Critters.mount(el.querySelector(".cele-pig"), { cast: ["pig", "chick"], base: "cheer", w: 160, h: 110, yaw: 0.5, spread: 0.55, zoom: 1.25, camY: 0.55 }); el.querySelector(".cele-card").classList.add("pigged"); }
   const rm = () => { if (pg) pg.stop(); el.remove(); };
-  const t = setTimeout(rm, 12000);
+  const t = setTimeout(rm, 12000); el._t = t;
   el.querySelector("[data-cele-close]").addEventListener("click", () => { clearTimeout(t); rm(); });
 }
 
@@ -3675,6 +3679,7 @@ const hkMode = () => lsGet("wp:hk") || "off"; // off | ask | auto
 const hkDone = () => { try { return JSON.parse(lsGet("wp:hk-done") || "[]"); } catch (e) { return []; } };
 const hkIsDone = (id) => hkDone().includes(id);
 function hkMark(id) { const a = hkDone().filter((x) => x !== id); a.push(id); lsSet("wp:hk-done", JSON.stringify(a.slice(-60))); }
+const hkIso = (t) => { const d = new Date(t), p = (n) => String(n).padStart(2, "0"), o = -d.getTimezoneOffset(), a = Math.abs(o); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())}T${p(d.getHours())}:${p(d.getMinutes())}:00${o >= 0 ? "+" : "-"}${p(Math.floor(a / 60))}:${p(a % 60)}`; };
 const hkLocal = (t) => { const d = new Date(t), p = (n) => String(n).padStart(2, "0"); return `${d.getFullYear()}-${p(d.getMonth() + 1)}-${p(d.getDate())} ${p(d.getHours())}:${p(d.getMinutes())}`; };
 // sets: [{ at, w, r, bw }]. started: optional start time (custom workouts record one).
 function hkBuild(id, name, sets, started) {
@@ -3687,7 +3692,7 @@ function hkBuild(id, name, sets, started) {
   const minutes = Math.max(1, Math.round((end - start) / 60000));
   const volume = Math.round(sets.reduce((a, x) => a + (x.bw ? 0 : num(x.w) * num(x.r)), 0));
   const reps = sets.reduce((a, x) => a + (num(x.r) || 0), 0);
-  return { id, name, start: hkLocal(start), end: hkLocal(start + minutes * 60000), minutes, sets: sets.length, reps, volume, unit: UNIT };
+  return { id: id + "-" + Math.round(end / 60000), name, start: hkLocal(start), startISO: hkIso(start), end: hkLocal(start + minutes * 60000), minutes, sets: sets.length, reps, volume, unit: UNIT };
 }
 function hkDay(c, d) {
   const sets = [];
@@ -3703,23 +3708,24 @@ function hkActive() {
 const hkUrl = (p) => "shortcuts://run-shortcut?name=" + encodeURIComponent(HK_NAME) + "&input=text&text=" + encodeURIComponent(JSON.stringify(p));
 let hkLast = null;
 function hkSend(p) { if (!p) return; hkMark(p.id); window.hkLastUrl = hkUrl(p); try { window.location.href = window.hkLastUrl; } catch (e) {} }
-function hkButton(p) { const sent = hkIsDone(p.id); return `<button class="hk-btn${sent ? " sent" : ""}" type="button" data-hksend="1">${HK_HEART}${sent ? "Sent to Apple Health · send again" : "Save to Apple Health"}</button>`; }
+function hkButton(p) { const sent = hkIsDone(p.id); return `<button class="hk-btn${sent ? " sent" : ""}" type="button" data-hksend="1">${HK_HEART}${sent ? "Sent? Tap to send again" : "Save to Apple Health"}</button>`; }
 // Call right after the finish celebration is on screen, inside the same tap.
 function hkAfter(p) {
   const m = hkMode(); if (m === "off" || !p) return;
   hkLast = p;
   if (m === "auto" && !hkIsDone(p.id)) { hkSend(p); }
   const card = document.querySelector(".celebrate .cele-card") || document.querySelector(".space .sp-act");
+  const cel = document.querySelector(".celebrate"); if (cel && cel._t) clearTimeout(cel._t);
   if (card) { card.classList.add("hk-on"); card.insertAdjacentHTML("beforeend", hkButton(p)); }
 }
 function hkSettings() {
   const m = hkMode();
   const pills = [["off", "Off"], ["ask", "Ask after each workout"], ["auto", "Automatic"]].map(([v, l]) => `<button class="pill" type="button" data-hk="${v}" aria-pressed="${m === v}">${l}</button>`).join("");
-  const steps = `<ol><li>Open the <b>Shortcuts</b> app and tap <b>+</b>.</li><li>Name it exactly <code>${HK_NAME}</code>.</li><li>Add <b>Get Dictionary from Input</b> (input: Shortcut Input).</li><li>Add <b>Get Dictionary Value</b>: Value for <code>start</code>. Then <b>Get Dates from Input</b> on it.</li><li>Add <b>Get Dictionary Value</b>: Value for <code>minutes</code> in the Dictionary.</li><li>Add <b>Log Workout</b>: type <b>Traditional Strength Training</b>, Date = Dates, Duration = the minutes value (unit: min).</li><li>Optional: <b>Show Notification</b> "Saved to Health".</li><li>Run it once from here with <b>Send a test workout</b> and tap <b>Allow</b> when it asks for Health access.</li></ol>`;
+  const steps = `<ol><li>Open the <b>Shortcuts</b> app and tap <b>+</b>. To add each step below, type its name in the search box at the bottom and tap it.</li><li>Name it exactly <code>${HK_NAME}</code>.</li><li>Add <b>Get Dictionary from Input</b> (input: Shortcut Input). If a later step comes back empty, add <b>Get Text from Input</b> before it.</li><li>Add <b>Get Dictionary Value</b>: Value for <code>startISO</code>. Then <b>Get Dates from Input</b> on it.</li><li>Add <b>Get Dictionary Value</b>: Value for <code>minutes</code> in the Dictionary.</li><li>Add <b>Log Workout</b>: pick <b>Traditional Strength Training</b> from the list, Date = Dates, Duration = the minutes value (unit: min).</li><li>Optional: <b>Show Notification</b> "Saved to Health".</li><li>Tap <b>Done</b>. Then come back here and tap <b>Send a test workout</b> below. Tap <b>Allow</b> each time it asks for Health access.</li></ol>`;
   return `<div class="hk-set"><h3>Apple Health</h3><div class="seg">${pills}</div>
-    <p class="muted">Each finished workout is logged as Strength Training in the Health and Fitness apps, using a free Shortcut. iPhone only. The Shortcuts app opens for a second, then swipe back.</p>
-    ${m !== "off" ? `<div class="seg">${HK_GET ? `<a class="pill" href="${HK_GET}" target="_blank" rel="noopener">Get the shortcut</a>` : ""}<button class="pill" type="button" data-hktest="1">Send a test workout</button></div>
-    <details${HK_GET ? "" : " open"}><summary>${HK_GET ? "Or build it yourself" : "One-time setup (about 2 minutes)"}</summary>${steps}<p class="muted">The test logs a 1-minute workout named "Test". You can delete it in Health under Workouts.</p></details>` : ""}</div>`;
+    <p class="muted">Logs each finished workout as Strength Training in Health, using a free Shortcut (needs a one-time setup below). iPhone only. The Shortcuts app opens for a moment: tap the small back arrow at the top left to return. It may not close your Fitness rings.</p>
+    <p class="muted">${m === "auto" ? "Automatic opens Shortcuts by itself every time you finish." : m === "ask" ? "A Save button shows after each workout." : "Pick Ask to begin."}</p>${m !== "off" ? `<div class="seg">${HK_GET ? `<a class="pill" href="${HK_GET}" target="_blank" rel="noopener">Get the shortcut</a>` : ""}<button class="pill" type="button" data-hktest="1">Send a test workout</button></div>
+    <details${HK_GET ? "" : " open"}><summary>${HK_GET ? "Or build it yourself" : "One-time setup (about 2 minutes)"}</summary>${steps}<p class="muted">The test logs a 1-minute workout named "Test". Delete it in the Health app: Browse, Activity, Workouts.</p></details>` : ""}</div>`;
 }
 /* ===== Quick actions sheet (center plus) and the space finale ===== */
 function closeSheet() { const q = document.querySelector(".qs"); if (!q) return; q.classList.remove("on"); setTimeout(() => q.remove(), 220); }
@@ -4131,8 +4137,8 @@ document.addEventListener("click", async (ev) => {
   if (d.opts) { optsOpen = !optsOpen; renderAll(); return; }
   if (d.optrest !== undefined) { lsSet("wp:rest", d.optrest); renderAll(); return; }
   if (d.hk) { lsSet("wp:hk", d.hk); renderAll(); return; }
-  if (d.hksend) { if (hkLast) { hkSend(hkLast); t.classList.add("sent"); t.innerHTML = HK_HEART + "Sent to Apple Health · send again"; } return; }
-  if (d.hktest) { const n = Date.now(); hkSend({ id: "test-" + n, name: "Test", start: hkLocal(n - 60000), end: hkLocal(n), minutes: 1, sets: 0, reps: 0, volume: 0, unit: UNIT, test: true }); return; }
+  if (d.hksend) { if (hkLast) { hkSend(hkLast); t.classList.add("sent"); t.innerHTML = HK_HEART + "Sent? Tap to send again"; const lv = document.getElementById("live"); if (lv) lv.textContent = "Sent to Apple Health"; } return; }
+  if (d.hktest) { const n = Date.now(); hkSend({ id: "test-" + n, name: "Test", start: hkLocal(n - 60000), startISO: hkIso(n - 60000), end: hkLocal(n), minutes: 1, sets: 0, reps: 0, volume: 0, unit: UNIT, test: true }); return; }
   if (d.optbeep) { lsSet("wp:beep", lsGet("wp:beep") === "0" ? "1" : "0"); renderAll(); return; }
   if (d.mywpreset) {
     const up = (step, max) => { const a = []; for (let x = step; x <= max + 1e-9; x += step) a.push(Math.round(x * 100) / 100); return a; };

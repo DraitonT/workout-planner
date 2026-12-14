@@ -2142,7 +2142,7 @@ const Coach = (() => {
 /* ===== Saved state =====
    One object per person. Kept in this browser, and also in the person's
    Claude account when the page is allowed to save there. */
-const BUILD = "261213001249";
+const BUILD = "261214152423";
 const KEY = "wp:v2:" + PROGRAM.name;
 const OLD_KEY = "wp:" + PROGRAM.name;
 function blank() { return { v: 2, addEx: {}, addSeq: 0, unit: "lb", unitAt: 0, updatedAt: 0, resetAt: 0, run: 0, sets: {}, extra: {}, custom: [], sessions: [], gone: [], active: null, swap: {} }; }
@@ -2727,7 +2727,7 @@ function renderHome() {
 function renderSettings() {
   const rest = lsGet("wp:rest") || "auto", beep = lsGet("wp:beep") !== "0", mw = myWeights();
   const rp = [["auto", "Auto"], ["60", "1 min"], ["90", "90 sec"], ["120", "2 min"], ["180", "3 min"], ["off", "Off"]].map(([v, l]) => `<button class="pill" type="button" data-optrest="${v}" aria-pressed="${rest === v}">${l}</button>`).join("");
-  $("settings-top").innerHTML = `<div class="opts" role="group" aria-label="Workout settings"><h3>Workout screen</h3><div class="seg"><button class="pill" type="button" data-prefmap="${lsGet("wp:map") === "0" ? "1" : "0"}" aria-pressed="${lsGet("wp:map") !== "0"}">Muscle map ${lsGet("wp:map") === "0" ? "off" : "on"}</button><button class="pill" type="button" data-prefpig="${lsGet("wp:pig") === "0" ? "1" : "0"}" aria-pressed="${lsGet("wp:pig") !== "0"}">Pig and chick ${lsGet("wp:pig") === "0" ? "off" : "on"}</button></div><h3>Help</h3><div class="seg"><button class="pill" type="button" data-guide="open">How it works</button></div><h3>Rest timer</h3><div class="seg">${rp}</div><div class="seg" style="margin-top:6px"><button class="pill" type="button" data-optbeep="1" aria-pressed="${beep}">Sound ${beep ? "on" : "off"}</button></div>
+  $("settings-top").innerHTML = `<div class="opts" role="group" aria-label="Workout settings"><h3>Workout screen</h3><div class="seg"><button class="pill" type="button" data-prefmap="${lsGet("wp:map") === "0" ? "1" : "0"}" aria-pressed="${lsGet("wp:map") !== "0"}">Muscle map ${lsGet("wp:map") === "0" ? "off" : "on"}</button><button class="pill" type="button" data-prefpig="${lsGet("wp:pig") === "0" ? "1" : "0"}" aria-pressed="${lsGet("wp:pig") !== "0"}">Pig and chick ${lsGet("wp:pig") === "0" ? "off" : "on"}</button></div><h3>Help</h3><div class="seg"><button class="pill" type="button" data-guide="open">How it works</button></div><h3>Rest timer</h3><div class="seg">${rp}</div><div class="seg" style="margin-top:6px"><button class="pill" type="button" data-optbeep="1" aria-pressed="${beep}">Sound ${beep ? "on" : "off"}</button></div>${window.Watch ? Watch.settingsHTML() : ""}
     <h3>My weights (${UNIT})</h3><input type="text" id="myw-in2" inputmode="decimal" value="${mw ? esc(mw.join(", ")) : ""}" placeholder="Like 5, 10, 12.5, 15, 20" aria-label="The weights you own, in ${UNIT}">
     <div class="seg" style="margin-top:6px"><button class="pill" type="button" data-mywpreset="light" aria-pressed="false">${UNIT === "kg" ? "2.5s up to 25" : "5s up to 50"}</button><button class="pill" type="button" data-mywpreset="fine" aria-pressed="false">${UNIT === "kg" ? "1s up to 25" : "2.5s up to 50"}</button><button class="pill" type="button" data-mywpreset="clear" aria-pressed="false">Reset</button></div>
     <p class="muted">Leave blank for the usual sizes.</p></div>`;
@@ -3263,19 +3263,19 @@ const Rest = (() => {
     el.querySelector("[data-rest-label]").textContent = left ? "Rest" : "Next set";
     if (!left) { clearInterval(tick); tick = 0; beep(); if (pg) { pg.base = null; } try { navigator.vibrate && navigator.vibrate([120, 80, 120]); } catch (e) {} const l = document.getElementById("live"); if (l) l.textContent = "Rest is over. Time for your next set."; setTimeout(stop, 6000); }
   }
-  function start(sec = 60) {
+  function start(sec = 60, wkey) {
     if (!sec) { stop(); return; }
     audio();
     if (!el) {
       el = document.createElement("div"); el.className = "restbar"; el.setAttribute("role", "group"); el.setAttribute("aria-label", "Rest timer");
       el.innerHTML = `<span class="rt-pig"></span><span class="rt-label" data-rest-label>Rest</span><b data-rest-time></b><button type="button" class="ghost" data-rest="sub">−15</button><button type="button" class="ghost" data-rest="add">+15</button><button type="button" class="ghost" data-rest="stop">Skip</button>`;
-      el.addEventListener("click", (e) => { const b = e.target.closest("[data-rest]"); if (!b) return; if (b.dataset.rest === "stop") { stop(); return; } end += (b.dataset.rest === "add" ? 15000 : -15000); if (end <= Date.now()) { stop(); return; } if (!tick) tick = setInterval(paint, 250); paint(); });
+      el.addEventListener("click", (e) => { const b = e.target.closest("[data-rest]"); if (!b) return; if (b.dataset.rest === "stop") { stop(); return; } end += (b.dataset.rest === "add" ? 15000 : -15000); if (end <= Date.now()) { stop(); return; } if (window.Watch) Watch.plan(end); if (!tick) tick = setInterval(paint, 250); paint(); });
       document.body.appendChild(el);
     }
     if (!pg && pigOn() && !matchMedia("(prefers-reduced-motion: reduce)").matches) pg = Critters.mount(el.querySelector(".rt-pig"), { cast: ["pig"], base: "nap", w: 52, h: 52, yaw: 0.5 });
-    end = Date.now() + sec * 1000; el.hidden = false; document.body.classList.add("resting"); clearInterval(tick); tick = setInterval(paint, 250); paint();
+    end = Date.now() + sec * 1000; if (window.Watch) Watch.plan(end, wkey); el.hidden = false; document.body.classList.add("resting"); clearInterval(tick); tick = setInterval(paint, 250); paint();
   }
-  function stop() { clearInterval(tick); tick = 0; if (pg) { pg.stop(); pg = null; } if (el) el.hidden = true; document.body.classList.remove("resting"); }
+  function stop() { if (window.Watch) Watch.cancel(); clearInterval(tick); tick = 0; if (pg) { pg.stop(); pg = null; } if (el) el.hidden = true; document.body.classList.remove("resting"); }
   return { start, stop };
 })();
 function toggle(key) {
@@ -3305,7 +3305,7 @@ function toggle(key) {
   document.querySelector(`[data-toggle="${key}"]`)?.focus({ preventScroll: true });
   announce(key);
   const allNow = pk ? (() => { const st = dayStatus(pk[1], pk[2]); return st.total && st.done === st.total; })() : (S.active && (() => { const t = activeTally(); return t.done === t.total; })());
-  if ((S.sets[key]?.done || (key.startsWith("a-") && S.active?.entries?.[key]?.done)) && !allNow) { Rest.start(restSecsFor(key)); nextSet(key); } else Rest.stop();
+  if ((S.sets[key]?.done || (key.startsWith("a-") && S.active?.entries?.[key]?.done)) && !allNow) { Rest.start(restSecsFor(key), key); nextSet(key); } else Rest.stop();
   if (pk && !dayWas && v.done) {
     const st = dayStatus(pk[1], pk[2]);
     if (st.total && st.done === st.total) { (cycleComplete(pk[1]) && !nextUp() ? spaceFinish : celebrate)({ ...(cycleComplete(pk[1]) ? { big: nextUp() ? `Week ${pk[1]} complete!` : "Program complete!", small: !nextUp() ? "That's the whole program. Amazing work." : "A whole week of workouts. Amazing." } : { big: `${PROGRAM.days[pk[2]].name} done!`, small: "Great job. See you next workout." }), stats: cycleComplete(pk[1]) && !nextUp() ? runStats() : dayStats(pk[1], pk[2]) }); exitFocus(); }
@@ -4474,6 +4474,92 @@ const Theme = (() => {
   load(); apply(); renderBox();
   return {};
 })();
+/* ===== Watch alerts: when a rest ends, a notification with the next set goes to the
+   phone's lock screen and, from there, to a paired Apple Watch / Wear OS / Garmin.
+   Sent by the sync server (scheduled Web Push), so it arrives even when the phone is
+   locked and this page is asleep. Pref wp:watch=1, device id wp:pushid. ===== */
+const Watch = (() => {
+  const API = SYNC_URL, KEY = "BHY5BHpRxYBYVDt_F_fXJ62Op9F1jRw053P1uT_96jE05FFMccH4JiSq5NJz0TiMwiWkZZ63o2lr_W0hhWgHZ90";
+  let reg = null, planned = 0, tmr = 0, lastKey = null, busy = false, note = "";
+  const ios = /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+  const standalone = matchMedia("(display-mode: standalone)").matches || navigator.standalone === true;
+  const supported = () => "serviceWorker" in navigator && "PushManager" in window && "Notification" in window && window.isSecureContext;
+  const on = () => lsGet("wp:watch") === "1";
+  const pid = () => { let p = lsGet("wp:pushid"); if (!p) { const a = crypto.getRandomValues(new Uint8Array(24)); p = [...a].map((b) => b.toString(16).padStart(2, "0")).join(""); lsSet("wp:pushid", p); } return p; };
+  const u8 = (s) => Uint8Array.from(atob(s.replace(/-/g, "+").replace(/_/g, "/") + "===".slice((s.length + 3) % 4)), (c) => c.charCodeAt(0));
+  const call = (path, method, body) => fetch(API + "/p/" + pid() + path, { method, headers: body ? { "content-type": "application/json" } : {}, body: body ? JSON.stringify(body) : undefined, keepalive: true });
+  if (STANDALONE && supported()) navigator.serviceWorker.register("sw.js").then((r) => { reg = r; if (on()) check(); }).catch(() => {});
+  async function check() {
+    // Lost the subscription (permission turned off, iOS cleared it): show it as off.
+    try { const s = reg && (await reg.pushManager.getSubscription()); if (!s || Notification.permission !== "granted") { lsSet("wp:watch", "0"); if (tab === "settings") renderSettings(); } } catch (e) {}
+  }
+  async function enable() {
+    if (busy) return; busy = true; note = "";
+    try {
+      // subscribe() must run straight from the tap (iOS asks for permission here).
+      const r = reg || (await navigator.serviceWorker.ready);
+      const sub = await r.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: u8(KEY) });
+      const res = await call("", "PUT", { sub: sub.toJSON() });
+      if (!res.ok) throw new Error("server " + res.status);
+      lsSet("wp:watch", "1");
+      call("/test", "POST");
+    } catch (e) {
+      note = Notification.permission === "denied" ? "blocked" : "failed";
+    }
+    busy = false; renderSettings();
+  }
+  async function disable() {
+    lsSet("wp:watch", "0"); note = "";
+    try { call("", "DELETE"); const s = reg && (await reg.pushManager.getSubscription()); if (s) await s.unsubscribe(); } catch (e) {}
+    renderSettings();
+  }
+  function nextInfo(key) {
+    const rows = [...document.querySelectorAll(".set[data-row]")], i = rows.findIndex((r) => r.dataset.row === key);
+    const nx = rows.slice(i + 1).find((r) => !r.classList.contains("done")) || rows.find((r) => !r.classList.contains("done") && r.dataset.row !== key);
+    if (!nx) return null;
+    const k = nx.dataset.row, ex = exForKey(k), pre = k.slice(0, k.lastIndexOf("-") + 1);
+    const same = rows.filter((r) => r.dataset.row.startsWith(pre) && r.dataset.row.split("-").length === k.split("-").length);
+    const val = (f) => { const el = document.getElementById(f + "-" + k); return el ? (el.value || el.getAttribute("placeholder") || "").replace("—", "").trim() : ""; };
+    const w = val("w"), r = val("r"), n = (nx.querySelector(".sn")?.textContent || "").trim();
+    return { name: ex ? canon(ex.name) : "Next exercise", set: n && n !== "+" ? `Set ${n} of ${same.length}` : "Extra set", load: w && r && !(ex && ex.bw) ? `${w} ${UNIT} × ${r}` : r ? `${r} reps` : w && !(ex && ex.bw) ? `${w} ${UNIT}` : "", sameEx: key.startsWith(pre) };
+  }
+  function plan(end, key) {
+    if (!on()) return;
+    if (key) lastKey = key;
+    const secs = Math.round((end - Date.now()) / 1000);
+    if (secs < 5) return;
+    const nx = lastKey && nextInfo(lastKey);
+    const title = nx ? (nx.sameEx ? `Rest over · ${nx.name}` : `Next up · ${nx.name}`) : "Rest is over";
+    const body = nx ? [nx.set, nx.load].filter(Boolean).join(" · ") : "Time for your next set.";
+    planned = end;
+    // Debounced so a run of +15/-15 taps sends one update.
+    clearTimeout(tmr); tmr = setTimeout(() => call("/at", "POST", { in: Math.max(1, Math.round((end - Date.now()) / 1000)), title, body, tag: "rest" }).catch(() => {}), 700);
+  }
+  function cancel() {
+    if (!on() || planned < Date.now() + 1500) { clearTimeout(tmr); planned = 0; return; }
+    clearTimeout(tmr); planned = 0; call("/at", "DELETE").catch(() => {});
+  }
+  function settingsHTML() {
+    let row, msg;
+    if (!STANDALONE) return "";
+    if (!supported() && ios && !standalone) { row = ""; msg = "Want rest alerts on your Apple Watch? Add this page to your Home Screen, open it from there, then turn this on."; }
+    else if (!supported()) { row = ""; msg = "This browser can't send alerts."; }
+    else {
+      row = `<div class="seg"><button class="pill" type="button" data-watch="${on() ? "off" : "on"}" aria-pressed="${on()}"${busy ? " disabled" : ""}>Watch alerts ${on() ? "on" : "off"}</button>${on() ? `<button class="pill" type="button" data-watch="test">Send a test</button>` : ""}</div>`;
+      msg = note === "blocked" ? "Notifications are blocked. Turn them on in your phone's Settings › Notifications › Workouts." : note === "failed" ? "Couldn't turn alerts on. Check your connection and try again." : on() ? "When a rest ends, your watch taps you with the next set." : "Get a tap on your watch (or lock screen) when rest is over, with your next set.";
+    }
+    return `<h3>Watch</h3>${row}<p class="muted">${msg}</p>`;
+  }
+  document.addEventListener("click", (e) => {
+    const b = e.target.closest("[data-watch]"); if (!b) return;
+    e.stopPropagation();
+    const a = b.dataset.watch;
+    if (a === "on") enable(); else if (a === "off") disable(); else if (a === "test") call("/test", "POST").catch(() => {});
+  }, true);
+  return { plan, cancel, settingsHTML, nextInfo };
+})();
+
+window.Watch = Watch;
 </script>
 </body>
 </html>

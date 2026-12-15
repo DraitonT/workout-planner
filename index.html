@@ -1003,6 +1003,7 @@ html.orbit-lock, html.orbit-lock body { overflow: hidden; }
 .plt-c select { font: inherit; font-size: 16px; height: 36px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); padding: 0 4px; }
 .plt-c select:disabled { opacity: .45; }
 .warm-l .pp { color: var(--muted); font-size: 0.88rem; }
+.wofr{position:fixed;left:50%;transform:translateX(-50%);bottom:calc(max(12px,env(safe-area-inset-bottom)) + 64px);z-index:41;display:flex;flex-wrap:wrap;align-items:center;gap:8px;padding:10px 12px;border-radius:18px;background:var(--surface);color:var(--fg);border:1px solid var(--line);box-shadow:0 8px 24px rgba(0,0,0,.2);max-width:calc(100vw - 24px);font-size:.9rem}.wofr span{flex:1 1 100%}.wofr .btn{min-height:40px;padding:0 16px}
 </style>
 </head>
 <body>
@@ -2337,7 +2338,7 @@ const Coach = (() => {
 /* ===== Saved state =====
    One object per person. Kept in this browser, and also in the person's
    Claude account when the page is allowed to save there. */
-const BUILD = "261215023701";
+const BUILD = "261215023905";
 const KEY = "wp:v2:" + PROGRAM.name;
 const OLD_KEY = "wp:" + PROGRAM.name;
 function blank() { return { v: 2, addEx: {}, addSeq: 0, unit: "lb", unitAt: 0, updatedAt: 0, resetAt: 0, run: 0, sets: {}, extra: {}, custom: [], sessions: [], gone: [], active: null, swap: {} }; }
@@ -3784,7 +3785,7 @@ const Rest = (() => {
     end = Date.now() + sec * 1000; if (window.Watch) Watch.plan(end, wkey); el.hidden = false; document.body.classList.add("resting"); clearInterval(tick); tick = setInterval(paint, 250); paint();
   }
   function stop() { if (window.Watch) Watch.cancel(); clearInterval(tick); tick = 0; if (pg) { pg.stop(); pg = null; } if (el) el.hidden = true; document.body.classList.remove("resting"); }
-  return { start, stop };
+  return { start, stop, endAt: () => end };
 })();
 function toggle(key) {
   const v = entryFor(key);
@@ -5098,8 +5099,18 @@ const Watch = (() => {
     const w = val("w"), r = val("r"), n = (nx.querySelector(".sn")?.textContent || "").trim();
     return { name: ex ? canon(ex.name) : "Next exercise", set: n && n !== "+" ? `Set ${n} of ${same.length}` : "Extra set", load: w && r && !(ex && ex.bw) ? `${w} ${UNIT} × ${r}` : r ? `${r} reps` : w && !(ex && ex.bw) ? `${w} ${UNIT}` : "", sameEx: key.startsWith(pre) };
   }
+  // Browsers only allow notifications after a tap, so "on by default" = a one-tap offer at the first rest.
+  function offer() {
+    if (on() || !STANDALONE || !supported() || (ios && !standalone) || lsGet("wp:watch-ask") || Notification.permission === "denied" || document.querySelector(".wofr")) return;
+    lsSet("wp:watch-ask", "1");
+    const el = document.createElement("div"); el.className = "wofr"; el.setAttribute("role", "group"); el.setAttribute("aria-label", "Watch alerts");
+    el.innerHTML = `<span>Get a tap on your watch when rest is over?</span><button type="button" class="btn main" data-wo="on">Turn on</button><button type="button" class="ghost" data-wo="no">Not now</button>`;
+    el.addEventListener("click", (e) => { const b = e.target.closest("[data-wo]"); if (!b) return; e.stopPropagation(); el.remove(); if (b.dataset.wo === "on") enable().then(() => { if (on()) plan(Rest.endAt(), lastKey); }); });
+    document.body.appendChild(el); setTimeout(() => el.remove(), 20000);
+  }
   function plan(end, key) {
-    if (!on()) return;
+    if (key) lastKey = key;
+    if (!on()) { offer(); return; }
     if (key) lastKey = key;
     const secs = Math.round((end - Date.now()) / 1000);
     if (secs < 5) return;
@@ -5131,7 +5142,7 @@ const Watch = (() => {
     const a = b.dataset.watch;
     if (a === "on") enable(); else if (a === "off") disable(); else if (a === "test") call("/test", "POST").catch(() => {});
   }, true);
-  return { plan, cancel, settingsHTML, nextInfo };
+  return { plan, cancel, settingsHTML, nextInfo, offer };
 })();
 
 window.Watch = Watch;

@@ -936,6 +936,73 @@ html.orbit-lock, html.orbit-lock body { overflow: hidden; }
 .hk-set ol li { margin: 2px 0; }
 .hk-set code { font-size: 13px; background: color-mix(in oklab, var(--fg) 8%, transparent); padding: 1px 5px; border-radius: 5px; }
 .hk-set a.pill { text-decoration: none; display: inline-flex; align-items: center; }
+
+/* ===== Barbell plates ===== */
+.su-demo { margin: 4px 0 10px; }
+.demo-cap { margin: 0; font-weight: 700; font-size: 0.98rem; color: var(--accent-ink); min-height: 1.4em; }
+.su-v { margin: 0 0 8px; }
+.su-l { margin: 4px 0 8px; padding-left: 1.5em; display: grid; gap: 8px; font-size: 0.98rem; line-height: 1.4; }
+.su-l li::marker { font-weight: 700; color: var(--accent-ink); }
+.su-t { margin: 0; padding: 8px 12px 8px 2em; border-radius: 10px; background: var(--accent-soft); font-size: 0.92rem; display: grid; gap: 4px; }
+.pz-hub { fill: var(--surface); stroke: none; }
+.pz-bb { fill: none; stroke: var(--accent); stroke-width: 2.6; stroke-linecap: round; }
+.plt { font: inherit; border: 0; text-align: left; cursor: pointer; width: 100%; touch-action: manipulation; min-height: 52px; }
+.plt-go { margin-left: auto; flex: none; font-size: 1.4rem; color: var(--accent-ink); }
+.pls { position: fixed; inset: 0; z-index: 75; }
+.pls-back { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: rgba(15, 10, 35, .5); opacity: 0; transition: opacity .2s; }
+.pls.on .pls-back { opacity: 1; }
+.pls-card { position: absolute; left: 0; right: 0; bottom: 0; max-width: 560px; margin: 0 auto; max-height: 92dvh; overflow-y: auto; overscroll-behavior: contain; background: var(--surface); color: var(--fg); border-radius: 22px 22px 0 0; padding: 8px 16px calc(18px + env(safe-area-inset-bottom)); transform: translateY(100%); transition: transform .24s cubic-bezier(.2, .8, .2, 1); box-shadow: 0 -10px 40px rgba(0, 0, 0, .25); }
+.pls.on .pls-card { transform: none; }
+.pls-card h3 { font-size: 1.05rem; margin: 16px 0 8px; }
+.pls-sub { text-align: center; margin: -2px 0 6px; color: var(--muted); font-size: 0.95rem; }
+.pls-step { display: flex; align-items: center; justify-content: center; gap: 18px; margin: 4px 0 6px; }
+.pls-step output { min-width: 7.5em; text-align: center; font-size: 1.1rem; color: var(--muted); }
+.pls-step output b { font-size: 2.1rem; color: var(--fg); font-variant-numeric: tabular-nums; }
+.pls-step .bump { width: 52px; height: 48px; }
+.pls-step .bump:disabled { opacity: .35; }
+.pls-bar { display: block; width: 100%; height: auto; max-height: 150px; margin: 4px 0 2px; }
+.pls-bar .sl { fill: color-mix(in oklab, var(--fg) 28%, transparent); }
+.pls-bar .cl { fill: color-mix(in oklab, var(--fg) 55%, transparent); }
+.pls-bar .pl { stroke: var(--surface); stroke-width: 1.5; }
+.pls-bar .pl-n { fill: #fff; font-weight: 800; pointer-events: none; }
+.pls-leg { list-style: none; margin: 4px 0 0; padding: 0; display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 16px; }
+.pls-leg li { display: flex; align-items: center; gap: 8px; font-size: 1.05rem; }
+.pls-leg i { width: 14px; height: 14px; border-radius: 4px; flex: none; box-shadow: inset 0 0 0 1px color-mix(in oklab, var(--fg) 20%, transparent); }
+.pls-eq { text-align: center; color: var(--muted); font-size: 0.92rem; margin: 8px 0 0; font-variant-numeric: tabular-nums; }
+.pls-warn { display: flex; align-items: center; justify-content: space-between; gap: 10px; margin-top: 10px; padding: 8px 10px 8px 12px; border-radius: 12px; background: var(--accent-soft); font-size: 0.92rem; }
+.pls-warn .pill { flex: none; padding: 0 14px; width: auto; }
+.pls-sel { width: 100%; font: inherit; font-size: 1.05rem; height: 50px; border-radius: 12px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); padding: 0 12px; }
+.pls-pills { display: flex; flex-wrap: wrap; gap: 8px; }
+.pl-pill { display: grid; place-items: center; align-content: center; width: 62px; height: 62px; min-width: 62px; border-radius: 31px; padding: 0; line-height: 1.1; }
+.pl-pill span { font-size: 1.1rem; font-weight: 700; }
+.pl-pill small { font-size: 0.72rem; opacity: .75; }
+.pls-lim { margin-top: 10px; font-size: 0.92rem; }
+.pls-lim summary { cursor: pointer; min-height: 44px; display: flex; align-items: center; color: var(--accent-ink); font-weight: 600; }
+.pls-limg { display: grid; grid-template-columns: repeat(auto-fill, minmax(104px, 1fr)); gap: 8px; }
+.pls-limg label { display: grid; gap: 4px; color: var(--muted); font-size: 0.85rem; }
+.pls-limg select { font: inherit; font-size: 16px; height: 40px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); padding: 0 6px; }
+.pls-done { width: 100%; min-height: 52px; margin-top: 18px; }
+@media (prefers-reduced-motion: reduce) { .pls-card, .pls-back { transition: none; } }
+
+.plt { flex: 1 0 100%; display: flex; align-items: center; gap: 10px; padding: 6px 8px; border-radius: 10px; background: color-mix(in oklab, var(--accent) 8%, var(--surface)); color: var(--fg); }
+.plt-svg { flex: none; width: 92px; height: 44px; }
+.plt-svg .sl { fill: color-mix(in oklab, var(--fg) 28%, transparent); }
+.plt-svg .cl { fill: color-mix(in oklab, var(--fg) 55%, transparent); }
+.plt-svg .pl { stroke: var(--surface); stroke-width: 1; }
+.plt-t { min-width: 0; line-height: 1.25; font-size: 0.88rem; }
+.plt-t b { display: block; font-size: 0.95rem; font-variant-numeric: tabular-nums; }
+.plt-t span { color: var(--muted); }
+.plt-t .off { color: var(--accent-ink); font-weight: 600; }
+.plt-bar { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+.plt-bar label { display: grid; gap: 4px; font-size: 0.85rem; color: var(--muted); }
+.opts .plt-bar input { width: 100%; font: inherit; font-size: 16px; padding: 8px 10px; border-radius: 10px; border: 1px solid var(--line); background: var(--bg); color: var(--fg); }
+.plt-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(92px, 1fr)); gap: 8px; }
+.plt-c { display: grid; gap: 4px; padding: 6px; border-radius: 12px; border: 1.5px solid var(--line); background: var(--bg); }
+.plt-c.on { border-color: var(--accent); background: color-mix(in oklab, var(--accent) 8%, var(--surface)); }
+.plt-c .pill { width: 100%; height: 40px; min-height: 40px; font-weight: 700; }
+.plt-c select { font: inherit; font-size: 16px; height: 36px; border-radius: 8px; border: 1px solid var(--line); background: var(--surface); color: var(--fg); padding: 0 4px; }
+.plt-c select:disabled { opacity: .45; }
+.warm-l .pp { color: var(--muted); font-size: 0.88rem; }
 </style>
 </head>
 <body>
@@ -1292,41 +1359,63 @@ const LIBRARY = (() => {
 const Poses = (() => {
   // Each pose: head [cx, cy], body lines (SVG path), dumbbells at [x, y], optional props path.
   const P = {
-    squat:    { h: [22, 8],  p: "M22 12 L20 25 M20 25 L29 29 L28 42 M20 25 L26 31 L24 42 M21 14 L17 24", d: [[17, 26]], g: true },
-    lunge:    { h: [24, 7],  p: "M24 11 L24 25 M24 25 L32 31 L32 42 M24 25 L17 34 L10 39 M24 13 L21 24", d: [[21, 26]], g: true },
-    hinge:    { h: [13, 13], p: "M16 15 L30 21 M30 21 L31 42 M30 21 L27 42 M18 16 L19 30", d: [[19, 32]], g: true },
-    row:      { h: [13, 13], p: "M16 15 L30 21 M30 21 L31 42 M30 21 L27 42 M18 16 L23 12 L22 22", d: [[22, 24]], g: true },
-    reardelt: { h: [13, 13], p: "M16 15 L30 21 M30 21 L31 42 M30 21 L27 42 M18 16 L11 25 M19 17 L25 27", d: [[10, 27], [26, 29]], g: true },
-    ohp:      { h: [24, 11], p: "M24 15 L24 30 M24 30 L20 42 M24 30 L28 42 M24 17 L16 13 L16 6 M24 17 L32 13 L32 6", d: [[16, 4], [32, 4]], g: true },
-    ohtri:    { h: [24, 15], p: "M24 19 L24 32 M24 32 L32 32 L32 42 M22 20 L17 10 L24 5 M26 20 L31 10 L24 5", d: [[24, 3]], prop: "M18 32 H34 M20 32 V42 M32 32 V42" },
-    curl:     { h: [24, 8],  p: "M24 12 L24 27 M24 27 L20 42 M24 27 L28 42 M24 14 L24 22 L30 17 M24 14 L20 25", d: [[31, 16], [20, 27]], g: true },
-    lateral:  { h: [24, 10], p: "M24 14 L24 29 M24 29 L20 42 M24 29 L28 42 M24 16 L13 19 M24 16 L35 19", d: [[11, 19], [37, 19]], g: true },
-    shrug:    { h: [24, 10], p: "M24 15 L24 29 M24 29 L20 42 M24 29 L28 42 M22 14 L18 27 M26 14 L30 27", d: [[18, 29], [30, 29]], g: true, prop: "M12 10 L12 3 M9.5 5.5 L12 3 L14.5 5.5 M36 10 L36 3 M33.5 5.5 L36 3 L38.5 5.5" },
+    squat:    { h: [22, 8],  p: "M22 12 L20 25 M20 25 L29 29 L28 42 M20 25 L26 31 L24 42 M21 14 L17 24", d: [[17, 24]], g: true },
+    lunge:    { h: [24, 7],  p: "M24 11 L24 25 M24 25 L32 31 L32 42 M24 25 L17 34 L10 39 M24 13 L21 24", d: [[21, 24]], g: true },
+    hinge:    { h: [13, 13], p: "M16 15 L30 21 M30 21 L31 42 M30 21 L27 42 M18 16 L19 30", d: [[19, 30]], g: true },
+    row:      { h: [13, 13], p: "M16 15 L30 21 M30 21 L31 42 M30 21 L27 42 M18 16 L23 12 L22 22", d: [[22, 22]], g: true },
+    reardelt: { h: [13, 13], p: "M16 15 L30 21 M30 21 L31 42 M30 21 L27 42 M18 16 L17 28 M19 17 L21 27", d: [[17, 28], [21, 27]], g: true },
+    ohp:      { h: [24, 11], p: "M24 15 L24 30 M24 30 L20 42 M24 30 L28 42 M24 17 L16 13 L16 6 M24 17 L32 13 L32 6", d: [[16, 6], [32, 6]], g: true },
+    ohtri:    { h: [24, 15], p: "M24 19 L24 32 M24 32 L32 32 L32 42 M22 20 L17 10 L24 5 M26 20 L31 10 L24 5", d: [[24, 5]], prop: "M18 32 H34 M20 32 V42 M32 32 V42" },
+    curl:     { h: [24, 8],  p: "M24 12 L24 27 M24 27 L20 42 M24 27 L28 42 M24 14 L24 22 L30 17 M24 14 L20 25", d: [[30, 17], [20, 25]], g: true },
+    lateral:  { h: [24, 10], p: "M24 14 L24 29 M24 29 L20 42 M24 29 L28 42 M24 16 L13 19 M24 16 L35 19", d: [[13, 19], [35, 19]], g: true },
+    shrug:    { h: [24, 10], p: "M24 15 L24 29 M24 29 L20 42 M24 29 L28 42 M22 14 L18 27 M26 14 L30 27", d: [[18, 27], [30, 27]], g: true, prop: "M12 10 L12 3 M9.5 5.5 L12 3 L14.5 5.5 M36 10 L36 3 M33.5 5.5 L36 3 L38.5 5.5" },
     pushup:   { h: [11, 18], p: "M14 20 L41 36 M16 21 L15 30 M41 36 L43 42", prop: "M8 31 H22 M10 31 V42 M20 31 V42", g: true },
-    lying:    { h: [8, 31],  p: "M12 32 L32 32 M32 32 L38 24 L42 33 M14 31 L14 18", d: [[14, 16]], prop: "M6 35 H36 M9 35 V42 M33 35 V42" },
-    fly:      { h: [8, 31],  p: "M12 32 L32 32 M32 32 L38 24 L42 33 M14 31 L9 21 M14 31 L19 21", d: [[8, 19], [20, 19]], prop: "M6 35 H36 M9 35 V42 M33 35 V42" },
-    pullover: { h: [10, 31], p: "M14 32 L33 32 M33 32 L39 24 L43 33 M15 31 L6 23", d: [[4, 22]], prop: "M8 35 H37 M11 35 V42 M34 35 V42" },
-    lyingtri: { h: [8, 31],  p: "M12 32 L32 32 M32 32 L38 24 L42 33 M14 31 L14 21 L9 26", d: [[8, 27]], prop: "M6 35 H36 M9 35 V42 M33 35 V42" },
-    floor:    { h: [8, 37],  p: "M12 38 L30 38 M30 38 L36 30 L41 40 M14 37 L14 24", d: [[14, 22]], g: true },
-    yraise:   { h: [13, 17], p: "M16 19 L34 31 M34 31 L37 42 M16 20 L8 10 M17 20 L12 9", d: [[7, 8], [12, 7]], prop: "M14 24 L36 37 M30 33 V42 M18 26 V42" },
-    crunch:   { h: [8, 37],  p: "M12 38 L28 38 M28 38 L31 19", g: true },
-    sidebend: { h: [21, 9],  p: "M22 13 L25 28 M25 28 L21 42 M25 28 L29 42 M23 15 L16 26 M23 15 L27 7", d: [[16, 28]], g: true },
+    lying:    { h: [8, 31],  p: "M12 32 L32 32 M32 32 L38 24 L42 33 M14 31 L14 18", d: [[14, 18]], prop: "M6 35 H36 M9 35 V42 M33 35 V42" },
+    fly:      { h: [8, 31],  p: "M12 32 L32 32 M32 32 L38 24 L42 33 M14 31 L9 21 M14 31 L19 21", d: [[9, 21], [19, 21]], prop: "M6 35 H36 M9 35 V42 M33 35 V42" },
+    pullover: { h: [10, 31], p: "M14 32 L33 32 M33 32 L39 24 L43 33 M15 31 L6 23", d: [[6, 23]], prop: "M8 35 H37 M11 35 V42 M34 35 V42" },
+    lyingtri: { h: [8, 31],  p: "M12 32 L32 32 M32 32 L38 24 L42 33 M14 31 L14 21 L9 26", d: [[9, 26]], prop: "M6 35 H36 M9 35 V42 M33 35 V42" },
+    floor:    { h: [8, 37],  p: "M12 38 L30 38 M30 38 L36 30 L41 40 M14 37 L14 24", d: [[14, 24]], g: true },
+    yraise:   { h: [13, 17], p: "M16 19 L34 31 M34 31 L37 42 M16 20 L8 10 M17 20 L12 9", d: [[8, 10], [12, 9]], prop: "M14 24 L36 37 M30 33 V42 M18 26 V42" },
+    crunch:   { h: [8, 37],  p: "M12 38 L28 38 M28 38 L36 27 L42 38 M13 37 L9 31", g: true },
+    sidebend: { h: [21, 9],  p: "M22 13 L25 28 M25 28 L21 42 M25 28 L29 42 M23 15 L16 26 M23 15 L27 7", d: [[16, 26]], g: true },
+    dl:       { h: [17, 16.5], p: "M34 26 L22 19 M34 26 L29 34 L28 42 M23 20 L25 38", g: true },
+    thrust:   { h: [7, 29],  p: "M11 30 L27 27 M27 27 L36 28 L36 42 M13 30 L26 27", prop: "M4 33 H16 M7 33 V42", g: true },
+    incline:  { h: [12, 21], p: "M16 25 L30 36 M30 36 L38 30 L40 42 M17 25 L18 11", d: [[18, 11]], prop: "M10 23 L33 40 M13 26 V43 M30 38 V43", g: true },
+    kickback: { h: [12, 13], p: "M15 15 L30 21 M30 21 L31 42 M30 21 L27 42 M17 16 L24 22 L34 24", d: [[34, 24]], g: true },
+    pullapart:{ h: [24, 11], p: "M24 15 L24 30 M24 30 L20 42 M24 30 L28 42 M24 17 L12 18 M24 17 L36 18", prop: "M12 18 H36", g: true },
+    pulldown: { h: [22, 16], p: "M22 20 L22 32 M22 32 L31 32 L31 42 M21 21 L16 11 M23 21 L28 11", prop: "M10 8 H34 M22 8 V3 M15 34 H33", g: true },
+    plank:    { h: [10, 30], p: "M13 32 L42 36 M14 32 L14 41 L23 41", g: true },
+    deadbug:  { h: [8, 36],  p: "M12 37 L30 37 M30 37 L33 26 L41 26 M14 36 L14 22", g: true },
+    birddog:  { h: [12, 22], p: "M16 24 L34 26 M18 24 L18 40 M32 26 L32 40 M15 24 L5 22 M35 26 L45 25", g: true },
+    benchdip: { h: [27, 11], p: "M27 15 L26 30 M26 30 L38 30 L40 42 M27 17 L22 26 L18 31", prop: "M6 33 H22 M8 33 V43 M20 33 V43", g: true },
+    twist:    { h: [19, 11], p: "M20 16 L25 30 M25 30 L37 30 L43 22 M21 18 L31 25", g: true },
+    legext:   { h: [18, 9],  p: "M18 13 L18 28 M18 28 L42 26 M18 28 L20 42", prop: "M12 30 H26 M14 30 V43 M12 12 V30", g: true },
+    superman: { h: [8, 34],  p: "M12 36 L32 36 M12 35 L3 30 M32 36 L43 31", g: true },
+    hang:     { h: [24, 17], p: "M24 21 L24 33 M24 33 L21 43 M24 33 L27 43 M24 22 L18 6 M24 22 L30 6", prop: "M10 5 H38" },
+    pushdown: { h: [22, 9],  p: "M22 13 L22 28 M22 28 L19 42 M22 28 L25 42 M22 15 L21 22 L28 26", prop: "M31 3 V24 M26 26 H34", g: true },
     db:       { h: null, p: "", d: [], prop: "", big: true },
   };
   const RULES = [
+    [/pull-?up|chin-?up|dead hang|\bhang\b/, "hang"], [/pull-apart/, "pullapart"], [/dead bug/, "deadbug"], [/bird[- ]dog/, "birddog"], [/bench dip/, "benchdip"], [/russian twist/, "twist"], [/leg extension/, "legext"], [/superman/, "superman"], [/pulldown|pull-down/, "pulldown"], [/plank/, "plank"], [/kickback/, "kickback"],
+    [/hip thrust|glute bridge|frog pump|hamstring bridge/, "thrust"], [/incline.*(press|bench)/, "incline"], [/^(?!.*(dumbbell|romanian|rdl|single|stiff|b-stance|straight)).*deadlift/, "dl"], [/pushdown|push-down/, "pushdown"],
     [/crunch|sit-up|leg raise|knee raise/, "crunch"], [/side bend/, "sidebend"], [/push-up|pushup/, "pushup"],
     [/lying.*triceps|skull/, "lyingtri"], [/pullover/, "pullover"], [/triceps extension|overhead triceps|kickback|pushdown/, "ohtri"],
     [/rear delt|reverse fly/, "reardelt"], [/fly/, "fly"], [/[yti]-raise|y raise/, "yraise"], [/lateral raise|side raise|front raise/, "lateral"], [/upright row|carry/, "shrug"],
     [/floor press/, "floor"], [/bench press|chest press|incline.*press|squeeze press|press.*lying/, "lying"],
-    [/overhead press|shoulder press|arnold|z press|push press|thruster/, "ohp"], [/row/, "row"], [/jefferson|deadlift|rdl|hinge|good morning|hip thrust|bridge|frog pump/, "hinge"], [/calf/, "shrug"], [/plank|dead hang/, "pushup"],
+    [/overhead press|shoulder press|arnold|z press|push press|thruster/, "ohp"], [/row/, "row"], [/jefferson|deadlift|rdl|hinge|good morning|hip thrust|bridge|frog pump/, "hinge"], [/calf/, "shrug"], [/dead hang/, "pushup"],
     [/split squat|lunge|step-up|step up|step-down/, "lunge"], [/squat|leg press/, "squat"], [/curl|wrist extension/, "curl"], [/shrug/, "shrug"],
   ];
   function kind(name) { const n = String(name || "").toLowerCase(); for (const [re, k] of RULES) if (re.test(n)) return k; return "db"; }
   // Dumbbell: a short handle with two solid plates.
   const bell = ([x, y]) => `<g class="pz-db"><rect x="${x - 3.5}" y="${y - 0.8}" width="7" height="1.6" rx=".8"/><rect x="${x - 5.6}" y="${y - 3}" width="2.6" height="6" rx="1"/><rect x="${x + 3}" y="${y - 3}" width="2.6" height="6" rx="1"/></g>`;
+  const bbell = ([x, y]) => `<g class="pz-bb"><path d="M${x - 16} ${y}H${x + 16}"/><path d="M${x - 12.5} ${y - 6}V${y + 6}M${x + 12.5} ${y - 6}V${y + 6}"/><path d="M${x - 15} ${y - 3.8}V${y + 3.8}M${x + 15} ${y - 3.8}V${y + 3.8}"/></g>`;
+  const FRONTV = new Set(["ohp", "shrug", "sidebend"]);
+  const endOn = ([x, y], r) => `<g class="pz-db"><circle cx="${x}" cy="${y}" r="${r}"/></g><circle class="pz-hub" cx="${x}" cy="${y}" r="${(r * 0.32).toFixed(1)}"/>`;
+  const BBPOS = { squat: [20, 15], ohp: [24, 6], curl: [30, 17], hinge: [27, 33], row: [22, 22], lying: [14, 18], shrug: [24, 27], lunge: [24, 14], dl: [25, 38.8], thrust: [27, 26], incline: [18, 11], pushup: [10, 28] };
   function svg(name) {
     const f = P[kind(name)];
-    return `<svg class="pose" viewBox="0 0 48 48" aria-hidden="true">${f.g ? '<path class="pz-floor" d="M4 44 H44"/>' : ""}${f.prop ? `<path class="pz-prop" d="${f.prop}"/>` : ""}${f.p ? `<path class="pz-shadow" d="${f.p}"/><path class="pz-body" d="${f.p}"/>` : ""}${f.h ? `<circle class="pz-head" cx="${f.h[0]}" cy="${f.h[1]}" r="4.2"/>` : ""}${(f.d || []).map(bell).join("")}${f.big ? `<g transform="translate(24 24) scale(2.6) translate(-24 -24)">${bell([24, 24])}</g>` : ""}</svg>`;
+    if (f && typeof Plates !== "undefined" && Plates.kind(name)) { const kk = kind(name), pos = BBPOS[kk] || (f.d && f.d[0]) || [24, 24], bb = [Math.max(13, Math.min(35, pos[0])), pos[1]], fq = /front squat/i.test(name), body = kk === "squat" ? f.p.replace("M21 14 L17 24", fq ? "M21 14 L27 17 L24 14.5" : "M21 14 L16 19 L20 15") : kk === "lunge" ? f.p.replace("M24 13 L21 24", "M24 14 L20 17 L23 13") : kk === "curl" ? f.p.replace(" M24 14 L20 25", "") : f.p; if (fq) bb[0] = 24, bb[1] = 14.5; return `<svg class="pose" viewBox="0 0 48 48" aria-hidden="true">${f.g ? '<path class="pz-floor" d="M4 44 H44"/>' : ""}${f.prop ? `<path class="pz-prop" d="${f.prop}"/>` : ""}${body ? `<path class="pz-shadow" d="${body}"/><path class="pz-body" d="${body}"/>` : ""}${f.h ? `<circle class="pz-head" cx="${f.h[0]}" cy="${f.h[1]}" r="4.2"/>` : ""}${FRONTV.has(kk) ? bbell(bb) : endOn(bb, 5.2)}</svg>`; }
+    return `<svg class="pose" viewBox="0 0 48 48" aria-hidden="true">${f.g ? '<path class="pz-floor" d="M4 44 H44"/>' : ""}${f.prop ? `<path class="pz-prop" d="${f.prop}"/>` : ""}${f.p ? `<path class="pz-shadow" d="${f.p}"/><path class="pz-body" d="${f.p}"/>` : ""}${f.h ? `<circle class="pz-head" cx="${f.h[0]}" cy="${f.h[1]}" r="4.2"/>` : ""}${(f.d || []).map((q) => (FRONTV.has(kind(name)) ? bell(q) : endOn(q, 3.1))).join("")}${f.big ? `<g transform="translate(24 24) scale(2.6) translate(-24 -24)">${bell([24, 24])}</g>` : ""}</svg>`;
   }
   return { svg, kind };
 })();
@@ -1640,7 +1729,8 @@ const Demo = (() => {
   const ease = (x) => x * x * (3 - 2 * x);
   const CYCLE = 4.4;
   // Lift in about 1.5 s, pause, lower for about 2.5 s.
-  const shape = (t) => { const u = t / CYCLE; return u < 0.34 ? ease(u / 0.34) : u < 0.44 ? 1 : ease(1 - (u - 0.44) / 0.56); };
+  const SEQ = 12, cycOf = (k) => (F[k] && F[k].seq ? SEQ : CYCLE);
+  const shape = (t) => { if (F[kind] && F[kind].seq) return t / SEQ; const u = t / CYCLE; return u < 0.34 ? ease(u / 0.34) : u < 0.44 ? 1 : ease(1 - (u - 0.44) / 0.56); };
 
   function ik(A, B, l1, l2, pick) {
     const dx = B[0] - A[0], dy = B[1] - A[1];
@@ -1658,9 +1748,9 @@ const Demo = (() => {
   const SUP = -90;
   const F = {
     curl: { hot: ["arms"], cam: [0.05, 0.95, 1.0], def: (s) => stand({ arms: deg({ a: 6, b: mix(4, 142, s), psi: 12 }) }) },
-    ohp: { hot: ["shoulders", "arms"], cam: [0.05, 1.02, 1.12], def: (s) => stand({ arms: deg({ a: mix(32, 170, s), b: mix(168, 178, s) }) }) },
+    ohp: { grip: "neutral", hot: ["shoulders", "arms"], cam: [0.05, 1.02, 1.12], def: (s) => stand({ arms: deg({ a: mix(32, 170, s), b: mix(168, 178, s) }) }) },
     ohtri: { hot: ["arms"], cam: [0.05, 1.02, 1.12], def: (s) => stand({ arms: deg({ a: 190, b: mix(-30, -174, s), psi: -19 }), bells: 1 }) },
-    shrug: { grip: "neutral", hot: ["shoulders"], cam: [0.05, 0.95, 1.0], def: (s) => stand({ lift: 0.055 * s }) },
+    shrug: { grip: "neutral", hot: ["shoulders"], cam: [0.05, 0.95, 1.0], def: (s) => stand({ lift: 0.1 * s }) },
     lateral: { grip: "neutral", hot: ["shoulders"], front: true, handZ: 0.05, cam: [0, 0.95, 1.0, 0.35, 0.12], def: (s) => stand({ arms: deg({ a: mix(10, 86, s), b: mix(8, 82, s) }) }) },
     upright: { hot: ["shoulders"], front: true, handZ: 0.16, cam: [0, 0.95, 1.0, 0.35, 0.12], def: (s) => stand({ arms: deg({ a: mix(10, 78, s), b: mix(4, -50, s) }) }) },
     frontraise: { hot: ["shoulders"], cam: [0.1, 0.95, 1.0], def: (s) => stand({ arms: deg({ a: mix(4, 90, s), b: mix(4, 92, s), psi: mix(12, 6, s) }) }) },
@@ -1674,17 +1764,17 @@ const Demo = (() => {
     hinge: { grip: "neutral", hot: ["legs", "pelvis", "abd"], cam: [0.05, 0.88, 0.98], def: (s) => stand({ P: [mix(0, -0.2, s), mix(STAND_Y, 0.87, s)], phi: rad(mix(0, 60, s)), arms: deg({ a: mix(0, -22, s), b: mix(0, -22, s), psi: 8 }) }) },
     row: { grip: "neutral", hot: ["chest", "arms"], cam: [0.05, 0.88, 0.98], def: (s) => stand({ P: [-0.2, 0.86], phi: rad(55), arms: deg({ a: mix(0, -80, s), b: mix(0, -4, s) }) }) },
     kickback: { grip: "neutral", hot: ["arms"], cam: [0.05, 0.88, 0.98], def: (s) => stand({ P: [-0.2, 0.86], phi: rad(55), arms: deg({ a: -68, b: mix(0, -74, s) }) }) },
-    reardelt: { grip: "neutral", hot: ["shoulders", "chest"], cam: [0.05, 0.85, 0.98, 0.15, 0.25], def: (s) => stand({ P: [-0.2, 0.86], phi: rad(55), arms: deg({ a: 0, b: 0, psi: mix(4, 78, s), bend: 14 }) }) },
+    reardelt: { grip: "neutral", hot: ["shoulders", "chest"], cam: [0.05, 0.85, 0.98, 1.1, 0.3], def: (s) => stand({ P: [-0.2, 0.86], phi: rad(55), arms: deg({ a: 0, b: 0, psi: mix(4, 78, s), bend: 14 }) }) },
     lying: { hot: ["chest", "arms"], cam: [-0.2, 0.62, 0.85], bench: true, def: (s) => ({ P: [0.02, 0.53], phi: rad(SUP), ankles: [[0.47, FOOT], [0.47, FOOT]], knee: ["up", "up"], arms: deg({ a: mix(72, 180, s), b: 180 }) }) },
     floor: { hot: ["chest", "arms"], cam: [-0.2, 0.5, 0.85], def: (s) => ({ P: [0.02, 0.14], phi: rad(SUP), ankles: [[0.47, FOOT], [0.47, FOOT]], knee: ["up", "up"], arms: deg({ a: mix(97, 180, s), b: 180 }) }) },
     fly: { grip: "neutral", hot: ["chest"], cam: [-0.2, 0.58, 0.8, 0.25, 0.45], bench: true, def: (s) => ({ P: [0.02, 0.53], phi: rad(SUP), ankles: [[0.47, FOOT], [0.47, FOOT]], knee: ["up", "up"], arms: deg({ a: 180, b: 180, psi: mix(76, 4, s), bend: 14 }) }) },
-    pullover: { hot: ["chest", "arms"], cam: [-0.3, 0.62, 0.95], bench: true, def: (s) => ({ P: [0.02, 0.53], phi: rad(SUP), ankles: [[0.47, FOOT], [0.47, FOOT]], knee: ["up", "up"], arms: deg({ a: mix(-118, -178, s), b: mix(-122, -180, s), psi: -19 }), bells: 1 }) },
-    lyingtri: { hot: ["arms"], cam: [-0.2, 0.62, 0.85], bench: true, def: (s) => ({ P: [0.02, 0.53], phi: rad(SUP), ankles: [[0.47, FOOT], [0.47, FOOT]], knee: ["up", "up"], arms: deg({ a: -166, b: mix(-82, -172, s) }) }) },
-    yraise: { hot: ["shoulders", "chest"], cam: [0.0, 0.8, 0.98, 0.75, 0.2], incline: 50, def: (s) => ({ P: [-0.14, 0.66], phi: rad(50), ankles: [[-0.52, FOOT], [-0.52, FOOT]], knee: ["fwd", "fwd"], armsRel: true, arms: deg({ a: mix(52, 175, s), b: mix(54, 177, s), psi: 24 }) }) },
+    pullover: { hot: ["chest", "arms"], cam: [-0.3, 0.62, 0.95], bench: true, def: (s) => ({ P: [0.02, 0.53], phi: rad(SUP), ankles: [[0.47, FOOT], [0.47, FOOT]], knee: ["up", "up"], arms: deg({ a: mix(-96, -178, s), b: mix(-100, -180, s), psi: -19 }), bells: 1 }) },
+    lyingtri: { grip: "neutral", hot: ["arms"], cam: [-0.2, 0.62, 0.85], bench: true, def: (s) => ({ P: [0.02, 0.53], phi: rad(SUP), ankles: [[0.47, FOOT], [0.47, FOOT]], knee: ["up", "up"], arms: deg({ a: -166, b: mix(-82, -172, s) }) }) },
+    yraise: { grip: "neutral", hot: ["shoulders", "chest"], cam: [0.0, 0.8, 0.98, 0.75, 0.2], incline: 50, def: (s) => ({ P: [-0.14, 0.66], phi: rad(50), ankles: [[-0.74, FOOT], [-0.74, FOOT]], knee: ["fwd", "fwd"], armsRel: true, arms: deg({ a: mix(52, 175, s), b: mix(54, 177, s), psi: 24 }) }) },
     crunch: { hot: ["abd"], cam: [0.0, 0.42, 0.75], def: (s) => ({ bells: 0, P: [0, 0.135], phi: rad(mix(SUP, -86, s)), curl: rad(mix(0, 22, s)), ankles: [[0.47, FOOT], [0.47, FOOT]], knee: ["up", "up"], armsRel: true, arms: deg({ a: 8, b: 8 }) }) },
     legraise: { hot: ["abd", "legs"], cam: [0.15, 0.45, 0.85], def: (s) => { const th = rad(mix(22, 82, s)), P = [0, 0.135]; const A = add(P, [Math.cos(th) * (L.thigh + L.shin - 0.002), Math.sin(th) * (L.thigh + L.shin - 0.002)]); return { P, phi: rad(SUP), ankles: [A, A], knee: ["up", "up"], toe: [[0.04 * Math.cos(th) - 0.12 * Math.sin(th), 0.12 * Math.cos(th)], [0.04 * Math.cos(th) - 0.12 * Math.sin(th), 0.12 * Math.cos(th)]], arms: deg({ a: 92, b: 92 }), bells: 0 }; } },
     bridge: { hot: ["pelvis", "legs"], cam: [0.0, 0.42, 0.8], def: (s) => { const phi = rad(mix(SUP, -112, s)), S = [-0.47, 0.135]; const P = sub(S, sc([Math.sin(phi), Math.cos(phi)], L.abd + L.chest)); return { P, phi, headPhi: rad(SUP), ankles: [[0.43, FOOT], [0.43, FOOT]], knee: ["up", "up"], arms: deg({ a: 92, b: 92 }), bells: 0 }; } },
-    sidebend: { grip: "neutral", hot: ["abd"], front: true, cam: [0, 0.95, 1.0, 0.35, 0.12], def: (s) => stand({ phi: rad(mix(18, -10, s)), arms: deg({ a: 14, b: 14 }), arms2: deg({ a: 38, b: -52, rel: true }), bells: [1, 0] }) },
+    sidebend: { grip: "neutral", hot: ["abd"], front: true, cam: [0, 0.95, 1.0, 0.35, 0.12], def: (s) => stand({ phi: rad(mix(18, 0, s)), arms: deg({ a: 14, b: 14 }), arms2: deg({ a: 38, b: -52, rel: true }), bells: [1, 0] }) },
     pushup: { hot: ["chest", "arms"], cam: [0.72, 0.5, 0.9], def: (s) => {
       const g = rad(mix(23, 12, s)), c = [Math.cos(g), Math.sin(g)], T = [0, FOOT];
       return { P: add(T, sc(c, L.thigh + L.shin)), phi: rad(90) - g, ankles: [T, T], knee: ["fwd", "fwd"], toe: [[0.03, -0.04], [0.03, -0.04]], armsIk: { hand: [1.33, 0.06], pick: "back" }, bells: 0 };
@@ -1695,7 +1785,50 @@ const Demo = (() => {
     } },
     row1: { grip: "neutral", hot: ["chest", "arms"], cam: [0.15, 0.85, 0.98], blocks: [[0.58, 0.3, 0.22, 0.6, 0, 0.7]], def: (s) => stand({ P: [-0.2, 0.86], phi: rad(55), ankles: [[0.05, FOOT], [-0.3, FOOT]], knee: ["fwd", "fwd"], arms: deg({ a: mix(0, -80, s), b: mix(0, -4, s) }), arms2: deg({ a: 34, b: 30 }), bells: [1, 0] }) },
   };
+  // Barbell versions reuse the dumbbell families: same body, bar across both fists (bsquat: across the traps).
+  const barFam = (base, extra) => ({ ...F[base], ...extra, bar: true, def: (s) => ({ ...F[base].def(s), bells: 0, ...(extra && extra.def2 ? extra.def2(s) : {}) }) });
+  F.bbench = barFam("lying");
+  F.bohp = barFam("ohp");
+  F.bdl = barFam("hinge");
+  F.brow = barFam("row");
+  // ----- Setup animations (seq: u goes 0..1 over SEQ seconds) -----
+  const clamp01 = (v) => Math.max(0, Math.min(1, v)), seg = (u, a, b) => ease(clamp01((u - a) / (b - a)));
+  const restBar = [-0.04, STAND_Y + L.abd + L.chest + 0.08 - 0.03];
+  F.ssquat = { ...F.squat, bar: true, seq: true, rack: true, rackAt: 0, safetyY: 0.8, cam: [-0.25, 0.95, 1.1, 0.95, 0.15], cap: [[0, "Duck under the bar, bar on your upper back"], [0.12, "Stand up to lift the bar off the hooks"], [0.2, "Take 2 or 3 small steps back"], [0.42, "Set your feet and brace"], [0.5, "Squat"], [0.68, "Walk forward until the bar touches the uprights"], [0.92, "Bend your knees to set the bar on the hooks"]], def: (u) => {
+    const dip = 0.14 * (1 - seg(u, 0, 0.12)) + 0.14 * seg(u, 0.92, 1);
+    const wb = seg(u, 0.2, 0.42), wf = seg(u, 0.74, 0.92), x = -0.5 * wb + 0.5 * wf, walking = (u > 0.2 && u < 0.42) || (u > 0.74 && u < 0.92), wp = (u < 0.6 ? wb : wf) * 3;
+    const sq = u > 0.5 && u < 0.68 ? ((t) => (t < 0.5 ? ease(t * 2) : ease((1 - t) * 2)))((u - 0.5) / 0.18) : 0;
+    const P = [x + mix(0, -0.21, sq), mix(STAND_Y - dip, 0.52, sq)];
+    const off = (i) => (walking ? 0.09 * Math.sin(Math.PI * wp + i * Math.PI) : 0), lift = (i) => (walking ? 0.035 * Math.max(0, Math.cos(Math.PI * wp + i * Math.PI)) : 0);
+    const out = { P, phi: rad(mix(0, 38, sq)), ankles: [[x + off(0), FOOT + lift(0)], [x + off(1), FOOT + lift(1)]], knee: ["fwd", "fwd"], bells: 0, barBack: true, armsRel: false, arms: { a: 0, b: 0, psi: 0 } };
+    if (u < 0.2 || u > 0.9) { const nat = [P[0] - 0.04, P[1] + L.abd + L.chest + 0.08]; out.barPos = [nat[0], Math.max(restBar[1], nat[1])]; }
+    return out;
+  } };
+  F.sbench = { ...F.lying, bar: true, seq: true, rack: true, rackAt: 0, safetyY: 0.62, cam: [-0.12, 0.66, 0.9, 0.4, 0.2], cap: [[0, "Bar on the hooks: shoulder blades together, feet planted"], [0.12, "Push the bar off the hooks"], [0.22, "Bring it over your shoulders"], [0.36, "Lower to your lower chest, elbows about 45 degrees"], [0.58, "Press up"], [0.7, "Move the bar back over the hooks, then lower it into the J-cups"]], def: (u) => {
+    let a = 200, lift = 0;
+    if (u < 0.12) { a = 200; lift = 0; } else if (u < 0.22) { lift = 0.03 * seg(u, 0.12, 0.22); } else if (u < 0.36) { a = mix(200, 180, seg(u, 0.22, 0.36)); lift = 0.03; }
+    else if (u < 0.5) { const e = seg(u, 0.36, 0.5); a = mix(180, 58, e); lift = 0.03 * (1 - e); } else if (u < 0.58) { a = 58; } else if (u < 0.7) { const e = seg(u, 0.58, 0.7); a = mix(58, 180, e); lift = 0.03 * e; }
+    else if (u < 0.84) { a = mix(180, 200, seg(u, 0.7, 0.84)); lift = 0.03; } else if (u < 0.94) { a = 200; lift = 0.03 * (1 - seg(u, 0.84, 0.94)); }
+    return { P: [0.02, 0.53], phi: rad(SUP), ankles: [[0.36, FOOT], [0.36, FOOT]], knee: ["up", "up"], arms: deg({ a, b: a >= 180 ? a : 180, psi: a >= 180 ? 0 : 0.35 * (180 - a) / 1.2 }), lift: lift + 0.03, bells: 0 };
+  } };
+  F.sdb = { ...F.ohp, seq: true, rack: false, cam: [0.0, 0.85, 1.0, 0.5, 0.06], blocks: [[0.1, 0.39, 0.5, 0.06, 0, 0.34], [-0.17, 0.78, 0.06, 0.8, 0.08, 0.34]], cap: [[0, "Dumbbells rest on your thighs"], [0.12, "Kick one knee up to lift each dumbbell to your shoulder"], [0.38, "Press up"], [0.56, "Lower to your shoulders"], [0.76, "Lower them to your thighs, one at a time"]], def: (u) => {
+    const kick = (a, b) => (u > a && u < b ? Math.sin(Math.PI * clamp01((u - a) / (b - a))) * 0.1 : 0);
+    const up = (a, b) => seg(u, a, b);
+    const k0 = up(0.12, 0.22) - up(0.8, 0.86), k1 = up(0.2, 0.3) - up(0.86, 0.92);
+    const press = up(0.4, 0.56) - up(0.6, 0.74);
+    const arm = (k) => ({ a: mix(14, 32, k) + 138 * press, b: mix(82, 168, k) + 10 * press });
+    return { P: [0, 0.54], phi: 0, ankles: [[0.34, FOOT + kick(0.12, 0.22) + kick(0.8, 0.86)], [0.34, FOOT + kick(0.2, 0.3) + kick(0.86, 0.92)]], knee: ["fwd", "fwd"], arms: deg(arm(k0)), arms2: deg(arm(k1)) };
+  } };
+  F.bsquat = barFam("squat", { def2: () => ({ barBack: true, armsRel: false, arms: { a: 0, b: 0, psi: 0 } }) });
   const CUES = {
+    ssquat: "Unrack, walk out, squat and re-rack the bar.",
+    sbench: "Unrack the bar, press, and re-rack it.",
+    sdb: "Kick the dumbbells up from your thighs, press, and lower them back.",
+    bbench: "Lower the bar to your mid chest, elbows about 45 degrees from your body. Press it back up over your shoulders.",
+    bsquat: "Bar across your upper back, feet shoulder width. Sit back and down with your chest up, then stand.",
+    bdl: "Bar over mid-foot, back flat. Push the floor away and stand tall, then lower the bar along your legs.",
+    bohp: "Bar at your collarbones. Press straight up past your face until your arms lock out, then lower slowly.",
+    brow: "Hinge forward with a flat back. Pull the bar to your lower ribs, then lower with control.",
     curl: "Keep your elbows by your sides. Curl up, then lower for a slow count of three.",
     ohp: "Start with the weights at your shoulders. Press straight up, then lower slowly.",
     ohtri: "Keep your upper arms still by your ears. Straighten your arms, then lower behind your head.",
@@ -1728,6 +1861,15 @@ const Demo = (() => {
   // Which demo (if any) fits an exercise name. Only moves that are drawn correctly are offered.
   function kindFor(name) {
     const n = String(name || "").toLowerCase();
+    if (/barbell|\bbb\b/.test(n)) {
+      if (/incline|decline|close|reverse|single|one-arm|landmine|smith|front|zercher|hip thrust|floor|jm|skull|pullover|curl|shrug|lunge|split|good morning|sumo|stiff|snatch|clean|calf|upright|pendlay|seal|chest-supported|t-bar/.test(n)) return null;
+      if (/bench press/.test(n)) return "bbench";
+      if (/squat/.test(n)) return "bsquat";
+      if (/deadlift/.test(n)) return "bdl";
+      if (/overhead press|shoulder press|military press|push press/.test(n)) return "bohp";
+      if (/\brow\b/.test(n)) return "brow";
+      return null;
+    }
     if (/wrist|farmer|carry|clean|snatch|swing|thruster|woodchop|get-up|getup|renegade|man maker|burpee|walk|jefferson|cable|machine|barbell|smith|skater|single leg (box )?squat|box squat|single leg.*(rdl|deadlift)|seated good morning|bulgarian|hip thrust|jump|kelso|overhead shrug|helms|chest-supported.*(row|lateral|rear)|chest supported.*(row|lateral|rear)|side-lying|lying.*(rear|lateral)|incline.*(rear|front raise|curl)|facing-up|lean-in|super rom|spider|concentration|lying.*curl/.test(n)) return null;
     if (/hip thrust|glute bridge|bridge|frog pump/.test(n)) return "bridge";
     if (/reverse crunch|leg raise|knee raise|flutter|scissor/.test(n)) return /hanging/.test(n) ? null : "legraise";
@@ -1779,6 +1921,7 @@ const Demo = (() => {
     });
     const arms = [0, 1].map((i) => {
       const sgn = i ? -1 : 1;
+      if (p.barBack) { const bp = p.barPos, wr = bp ? [bp[0] + 0.02, bp[1] - 0.01] : [sh[0] - 0.02, sh[1] + 0.07], el = ik(sh, wr, L.ua, L.fa, "back"), g = [wr[0] - 0.02, wr[1] + 0.01]; return { sh: [sh[0], sh[1], sgn * SH_W], el: [el[0], el[1], sgn * SH_W], wr: [wr[0], wr[1], sgn * SH_W], grip: [g[0], g[1], sgn * SH_W] }; }
       if (p.armsIk) { const el = ik(sh, p.armsIk.hand, L.ua, L.fa, p.armsIk.pick); const wr = p.armsIk.hand; const g = add(wr, [0.03, -0.02]); return { sh: [sh[0], sh[1], sgn * SH_W], el: [el[0], el[1], sgn * SH_W], wr: [wr[0], wr[1], sgn * SH_W], grip: [g[0], g[1], sgn * SH_W] }; }
       const AR = i && p.arms2 ? p.arms2 : p.arms, rel = (AR.rel !== undefined ? AR.rel : p.armsRel) ? chestPhi : 0;
       let a = AR.a - rel, b = AR.b - rel;
@@ -1797,8 +1940,8 @@ const Demo = (() => {
       const g = [wr[0] + f2[0] * 0.045, wr[1] + f2[1] * 0.045, wr[2] + f2[2] * 0.045];
       return { sh: S0, el, wr, grip: g };
     });
-    const bells = p.bells === undefined ? [1, 1] : Array.isArray(p.bells) ? p.bells : p.bells === 1 ? (kind === "squat" || kind === "pullover" ? "one" : [1, 1]) : [0, 0];
-    return { grip: fam.grip || "across", front, phi, chestPhi: hPhi, hip: P3(hip, front ? [0, 0] : 0), mid: P3(mid, front ? [0, 0] : 0), sh: P3(sh, front ? [0, 0] : 0), neckTop: P3(neckTop, front ? [0, 0] : 0), head: P3(head, front ? [0, 0] : 0), fwd, legs, arms, bells };
+    const bells = p.bells === undefined ? [1, 1] : Array.isArray(p.bells) ? p.bells : p.bells === 1 ? (kind === "squat" || kind === "pullover" || kind === "ohtri" ? "one" : [1, 1]) : [0, 0];
+    return { bar: fam.bar ? { c: [(arms[0].grip[0] + arms[1].grip[0]) / 2, (arms[0].grip[1] + arms[1].grip[1]) / 2, 0], back: !!p.barBack } : null, kindName: kind, grip: fam.grip || "across", front, phi, chestPhi: hPhi, hip: P3(hip, front ? [0, 0] : 0), mid: P3(mid, front ? [0, 0] : 0), sh: P3(sh, front ? [0, 0] : 0), neckTop: P3(neckTop, front ? [0, 0] : 0), head: P3(head, front ? [0, 0] : 0), fwd, legs, arms, bells };
   }
 
   /* ---------- Collision check (used by tests and by reviewers) ---------- */
@@ -1813,6 +1956,21 @@ const Demo = (() => {
     const c1 = [p1[0] + d1[0] * s, p1[1] + d1[1] * s, p1[2] + d1[2] * s], c2 = [p2[0] + d2[0] * t, p2[1] + d2[1] * t, p2[2] + d2[2] * t];
     return Math.hypot(c1[0] - c2[0], c1[1] - c2[1], c1[2] - c2[2]);
   }
+  // Where a dumbbell sits: single bells stand on end, hands cupped under the top plate; neutral bells stay square to the forearm.
+  function bellSpec(f, i, one) {
+    const across = (f.grip !== "neutral") !== !!f.front;
+    if (one) {
+      const g = f.arms[0].grip.map((v, k) => (v + f.arms[1].grip[k]) / 2), w = f.arms[0].wr.map((v, k) => (v + f.arms[1].wr[k]) / 2);
+      let dir = [0, 1, 0];
+      if (f.kindName === "pullover") { const dd = g.map((v, k) => v - w[k]), L = Math.hypot(...dd) || 1; dir = dd.map((v) => v / L); }
+      return { c: [g[0] - dir[0] * 0.07, g[1] - dir[1] * 0.07, 0 - dir[2] * 0.07], dir };
+    }
+    const a = f.arms[i], g = a.grip;
+    if (across) return { c: g, dir: [0, 0, 1] };
+    if (f.front) return { c: g, dir: [1, 0, 0] };
+    const ang = Math.atan2(g[1] - a.wr[1], g[0] - a.wr[0]);
+    return { c: g, dir: [-Math.sin(ang), Math.cos(ang), 0] };
+  }
   function capsules(f) {
     const caps = [
       ["belly", f.hip, f.mid, 0.12], ["chest", f.mid, f.sh, 0.13], ["head", f.head, f.head, 0.1],
@@ -1820,7 +1978,8 @@ const Demo = (() => {
     f.arms.forEach((a, i) => { caps.push([`upperarm${i}`, a.sh, a.el, 0.05], [`forearm${i}`, a.el, a.wr, 0.04], [`hand${i}`, a.wr, a.grip, 0.035]); });
     f.legs.forEach((l, i) => { caps.push([`thigh${i}`, l.hip, l.knee, 0.07], [`shin${i}`, l.knee, l.ankle, 0.05], [`foot${i}`, l.ankle, l.toe, 0.035]); });
     const bl = f.bells === "one" ? [[0, 1]] : f.bells.map((b, i) => (b ? [i] : null)).filter(Boolean);
-    for (const [i, j] of bl) { const g = j === undefined ? f.arms[i].grip : f.arms[0].grip.map((v, k) => (v + f.arms[1].grip[k]) / 2); const across = (f.grip !== "neutral") !== !!f.front, half = across ? [0, 0, 0.11] : [0.11, 0, 0]; caps.push([`bell${i}`, [g[0] - half[0], g[1], g[2] - half[2]], [g[0] + half[0], g[1], g[2] + half[2]], 0.055]); }
+    for (const [i, j] of bl) { const sp = bellSpec(f, i, j !== undefined), g = sp.c, half = sp.dir.map((v) => v * 0.11); caps.push([`bell${i}`, [g[0] - half[0], g[1] - half[1], g[2] - half[2]], [g[0] + half[0], g[1] + half[1], g[2] + half[2]], 0.055]); }
+    if (f.bar && !f.bar.back) { const c = f.bar.c; for (const sg of [1, -1]) caps.push([`bell${sg > 0 ? 0 : 1}`, [c[0], c[1], sg * 0.24], [c[0], c[1], sg * 0.5], 0.02]); }
     return caps;
   }
   // Pairs that are allowed to touch: neighbours on the chain, and contact that really happens.
@@ -1879,10 +2038,18 @@ const Demo = (() => {
     const limb = (part, r0, r1) => ({ m: mesh(new T.CylinderGeometry(r1, r0, 1, 18, 1, false), mat(part)) });
     const ball = (m, r) => { const o = mesh(sph, m); o.scale.setScalar(r); return o; };
     const ell = (m) => mesh(sph, m);
-    const bell = () => {
+    const iron2 = new T.MeshLambertMaterial({ color: col(dark ? "#bdb6d0" : "#5b5072") });
+    const bell = (mt) => {
+      mt = mt || iron;
       const g = new T.Group(), cy = new T.CylinderGeometry(1, 1, 1, 20);
-      const h = new T.Mesh(cy, iron); h.scale.set(0.014, 0.2, 0.014); g.add(h);
-      for (const y of [-0.085, 0.085]) { const pl = new T.Mesh(cy, iron); pl.position.y = y; pl.scale.set(0.055, 0.04, 0.055); g.add(pl); }
+      const h = new T.Mesh(cy, mt); h.scale.set(0.014, 0.2, 0.014); g.add(h);
+      for (const y of [-0.085, 0.085]) { const pl = new T.Mesh(cy, mt); pl.position.y = y; pl.scale.set(0.055, 0.04, 0.055); g.add(pl); }
+      G.add(g); return g;
+    };
+    const mkBar = () => {
+      const g = new T.Group(), cy = new T.CylinderGeometry(1, 1, 1, 20), pm = new T.MeshLambertMaterial({ color: col(dark ? "#a7a1bb" : "#3d3652") });
+      const b = new T.Mesh(cy, iron); b.rotation.x = Math.PI / 2; b.scale.set(0.014, 1.5, 0.014); g.add(b);
+      for (const sg of [1, -1]) for (const [k, r] of [[0, 0.14], [1, 0.12]]) { const pl = new T.Mesh(cy, pm); pl.rotation.x = Math.PI / 2; pl.position.z = sg * (0.4 + 0.036 * k); pl.scale.set(r, 0.03, r); g.add(pl); const cl = new T.Mesh(cy, iron); cl.rotation.x = Math.PI / 2; cl.position.z = sg * 0.46; cl.scale.set(0.024, 0.03, 0.024); g.add(cl); }
       G.add(g); return g;
     };
     const legParts = (i) => ({ thigh: limb("legs", R.thigh[0], R.thigh[1]), shin: limb(hot.has("calves") ? "calves" : "legs", R.shin[0], R.shin[1]), knee: ball(joint, 0.058), ankle: ball(joint, 0.04), foot: ell(mat(hot.has("calves") ? "calves" : "legs")) });
@@ -1890,12 +2057,17 @@ const Demo = (() => {
     rig = {
       pelvis: ell(mat("pelvis")), belly: ell(mat("abd")), chest: ell(mat("chest")), neck: limb("x", R.neck, R.neck * 0.92), head: ell(base),
       shoulders: [ball(mat("shoulders"), 0.078), ball(mat("shoulders"), 0.078)], hips: [ball(mat("pelvis"), 0.08), ball(mat("pelvis"), 0.08)],
-      legs: [legParts(0), legParts(1)], arms: [armParts(), armParts()], bells: [bell(), bell()], UP,
+      legs: [legParts(0), legParts(1)], arms: [armParts(), armParts()], bells: [bell(), bell(iron2)], bar: mkBar(), UP,
     };
     const fl = mesh(new T.CylinderGeometry(1.6, 1.6, 0.02, 48), floorM); fl.position.set(fam.cam[0], -0.01, 0);
     const box = (cx, cy, w, h, rz, d) => { const b = mesh(new T.BoxGeometry(w, h, d || 0.32), propM); b.position.set(cx, cy, 0); b.rotation.z = rz || 0; return b; };
     if (fam.bench) { box(-0.22, 0.365, 1.15, 0.09); box(-0.5, 0.17, 0.07, 0.32, 0, 0.26); box(0.2, 0.17, 0.07, 0.32, 0, 0.26); }
     if (fam.blocks) for (const [cx, cy, w, h, rz, d] of fam.blocks) box(cx, cy, w, h, rz, d);
+    if (fam.rack) {
+      // Rack uprights sit just inside the plates; J-hooks cradle the bar.
+      const bc = frame(kind, fam.rackAt || 0).bar.c, rm = (cx, cy, z, w, h, d) => { const b = mesh(new T.BoxGeometry(w, h, d), propM); b.position.set(cx, cy, z); return b; };
+      for (const z of [0.36, -0.36]) { rm(bc[0] - 0.05, 0.77, z, 0.06, 1.54, 0.06); rm(bc[0] - 0.01, bc[1] - 0.03, z, 0.1, 0.03, 0.06); rm(bc[0] + 0.035, bc[1], z, 0.015, 0.045, 0.06); rm(bc[0] + 0.1, fam.safetyY || 0.45, z, 0.26, 0.025, 0.06); }
+    }
     if (fam.incline) {
       // Incline bench under the chest, along the body line.
       const f0 = frame(kind, 0), ph = rad(fam.incline), ux = Math.sin(ph), uy = Math.cos(ph), fx = Math.cos(ph), fy = -Math.sin(ph);
@@ -1936,20 +2108,20 @@ const Demo = (() => {
       const a = f.arms[i], l = f.legs[i], A = rig.arms[i], Lg = rig.legs[i];
       rig.shoulders[i].position.set(...a.sh); rig.hips[i].position.set(...l.hip);
       place(A.ua, a.sh, a.el); place(A.fa, a.el, a.wr); A.elbow.position.set(...a.el);
-      ellAlong(A.hand, a.wr, [a.grip[0] + (a.grip[0] - a.wr[0]) * 0.6, a.grip[1] + (a.grip[1] - a.wr[1]) * 0.6, a.grip[2] + (a.grip[2] - a.wr[2]) * 0.6], 0.038, 0.026, 0.012, fr);
+      ellAlong(A.hand, a.wr, [a.grip[0] + (a.grip[0] - a.wr[0]) * 0.15, a.grip[1] + (a.grip[1] - a.wr[1]) * 0.15, a.grip[2] + (a.grip[2] - a.wr[2]) * 0.15], 0.038, 0.026, 0.012, fr);
       place(Lg.thigh, l.hip, l.knee); place(Lg.shin, l.knee, l.ankle); Lg.knee.position.set(...l.knee); Lg.ankle.position.set(...l.ankle);
       ellAlong(Lg.foot, [l.ankle[0] - (l.toe[0] - l.ankle[0]) * 0.25, l.ankle[1] - 0.02, l.ankle[2]], l.toe, 0.05, 0.035, 0.01, fr);
     }
+    rig.bar.visible = !!f.bar; if (f.bar) rig.bar.position.set(f.bar.c[0], f.bar.c[1], f.bar.c[2]);
     // Dumbbells: handle across the hand.
     const bl = f.bells;
     for (let i = 0; i < 2; i++) {
       const g = rig.bells[i];
-      let show = bl === "one" ? i === 0 : !!bl[i], pos = f.arms[i].grip;
-      if (bl === "one") pos = f.arms[0].grip.map((v, k) => (v + f.arms[1].grip[k]) / 2);
+      const show = bl === "one" ? i === 0 : !!bl[i];
       g.visible = show; if (!show) continue;
-      g.position.set(pos[0], pos[1], bl === "one" ? 0 : pos[2]);
-      const across = bl !== "one" && (f.grip !== "neutral") !== !!fr;
-      if (across) g.rotation.set(Math.PI / 2, 0, 0); else g.rotation.set(0, 0, Math.PI / 2);
+      const sp = bellSpec(f, i, bl === "one");
+      g.position.set(sp.c[0], sp.c[1], sp.c[2]);
+      g.quaternion.setFromUnitVectors(new T.Vector3(0, 1, 0), new T.Vector3(sp.dir[0], sp.dir[1], sp.dir[2]));
     }
   }
   function size() {
@@ -1958,11 +2130,15 @@ const Demo = (() => {
     if (Math.round(sz.x) !== w || Math.round(sz.y) !== h) renderer.setSize(w, h, false);
     cam.left = -ww; cam.right = ww; cam.top = hh; cam.bottom = -hh; cam.updateProjectionMatrix();
   }
-  function paint() { if (!renderer || !stage || !stage.isConnected || lost) return; size(); pose(shape(clock)); renderer.render(scene, cam); }
+  function paint() {
+    if (!renderer || !stage || !stage.isConnected || lost) return; size(); pose(shape(clock)); renderer.render(scene, cam);
+    const fm = F[kind], cap = fm && fm.cap && document.querySelector(".demo-cap");
+    if (cap) { const u = clock / SEQ; let t = fm.cap[0][1]; for (const [a, x] of fm.cap) if (u >= a) t = x; if (cap.textContent !== t) cap.textContent = t; }
+  }
   function loop(t) {
     raf = 0; if (!stage || !stage.isConnected || lost) return;
     const dt = Math.min(0.05, (t - last) / 1000 || 0.016); last = t;
-    if (playing) clock = (clock + dt) % CYCLE;
+    if (playing) clock = (clock + dt) % cycOf(kind);
     paint();
     if (playing && !document.hidden) raf = requestAnimationFrame(loop);
   }
@@ -2161,7 +2337,7 @@ const Coach = (() => {
 /* ===== Saved state =====
    One object per person. Kept in this browser, and also in the person's
    Claude account when the page is allowed to save there. */
-const BUILD = "261214213038";
+const BUILD = "261215023701";
 const KEY = "wp:v2:" + PROGRAM.name;
 const OLD_KEY = "wp:" + PROGRAM.name;
 function blank() { return { v: 2, addEx: {}, addSeq: 0, unit: "lb", unitAt: 0, updatedAt: 0, resetAt: 0, run: 0, sets: {}, extra: {}, custom: [], sessions: [], gone: [], active: null, swap: {} }; }
@@ -2440,7 +2616,8 @@ function renderSaveWarn() {
 addEventListener("storage", (e) => { if (e.key === KEY && pullLocal()) renderAll(); });
 addEventListener("pagehide", () => { clearTimeout(saveTimer); saveLocal(); pushRemote(); });
 document.addEventListener("change", (e) => {
-  const t = e.target; if (!t || !/^myw-in2?$/.test(t.id)) return;
+  const t = e.target; if (t && t.dataset && (Plates.change(t) || Plates.barChange(t))) { setTimeout(renderAll, 0); return; }
+  if (!t || !/^myw-in2?$/.test(t.id)) return;
   const a = t.value.split(/[,\s]+/).map((x) => parseFloat(x)).filter((x) => x > 0 && x < 1000);
   lsSet("wp:myw:" + UNIT, a.length ? JSON.stringify(a) : "null"); renderAll();
 });
@@ -2574,6 +2751,306 @@ function prevTxt(x) {
   return `${x.w ? esc(String(fmt(x.w))) + " × " : ""}${esc(String(x.r || "?"))}${t}`;
 }
 const setsHead = (bw) => `<div class="setsh${bw ? " nowt" : ""}" aria-hidden="true"><span>Set</span><span>Last</span>${bw ? "" : `<span>${UNIT}</span>`}<span>Reps</span><span>Left</span><span></span></div>`;
+
+/* ===== Barbell plates: what to load on each side of the bar =====
+   Saved per unit in localStorage wp:plates:<unit> as { bar, ez, trap, p: { "45": n } }.
+   n = pairs of that plate the gym has: -1 = plenty, 0 = none. */
+const Plates = (() => {
+  const SIZES = { lb: [55, 45, 35, 25, 15, 10, 5, 2.5, 1.25], kg: [25, 20, 15, 10, 5, 2.5, 2, 1.25, 1, 0.5] };
+  const ON = { lb: [45, 35, 25, 10, 5, 2.5], kg: [25, 20, 15, 10, 5, 2.5, 1.25] };
+  const BARS = { lb: { bar: 45, ez: 25, trap: 55 }, kg: { bar: 20, ez: 10, trap: 25 } };
+  const COL = { lb: { 55: "#d94b4b", 45: "#3d66d6", 35: "#e0b52c", 25: "#3f9a5b", 15: "#e0b52c", 10: "#5b5f6b", 5: "#d94b4b", 2.5: "#3f9a5b", 1.25: "#a9adb8" },
+    kg: { 25: "#d94b4b", 20: "#3d66d6", 15: "#e0b52c", 10: "#3f9a5b", 5: "#f2f2f2", 2.5: "#d94b4b", 2: "#3d66d6", 1.25: "#a9adb8", 1: "#3f9a5b", 0.5: "#f2f2f2" } };
+  const u = () => (UNIT === "kg" ? "kg" : "lb");
+  const pf = (n) => String(Math.round(n * 100) / 100);
+  function cfg() {
+    const un = u(), d = { ...BARS[un], p: {} };
+    for (const w of SIZES[un]) d.p[w] = ON[un].includes(w) ? -1 : 0;
+    try { const x = JSON.parse(lsGet("wp:plates:" + un) || "null"); if (x && typeof x === "object") { for (const k of ["bar", "ez", "trap"]) if (x[k] >= 0 && x[k] < 200) d[k] = +x[k]; if (x.p) for (const w of SIZES[un]) if (Number.isInteger(x.p[w])) d.p[w] = Math.max(-1, Math.min(20, x.p[w])); } } catch (e) {}
+    return d;
+  }
+  function save(c) { lsSet("wp:plates:" + u(), JSON.stringify(c)); cache = null; }
+  // Which bar an exercise uses, or null when it isn't a barbell lift.
+  function kind(name) {
+    const n = canon(name).toLowerCase();
+    if (/dumbbell|kettlebell|\bdb\b|\bkb\b|smith|machine|cable|band|landmine|single[- ]arm|one[- ]arm/.test(n)) return null;
+    if (/trap bar|hex bar/.test(n)) return "trap";
+    if (/\bez[- ]?bar|\bez curl/.test(n)) return "ez";
+    const lib = LIBRARY.find((x) => canon(x.name).toLowerCase() === n);
+    if (lib && lib.gear === "Barbell") return "bar";
+    if (/barbell|\bbb\b|olympic bar|back squat|front squat|^squat$|^deadlift$|conventional deadlift|sumo deadlift|^bench press$|close[- ]grip bench|^incline bench|^overhead press$|pendlay|\bohp\b/.test(n)) return "bar";
+    return null;
+  }
+  // Every per-side load the gym's plates can make, with the fewest plates for each (bounded DP).
+  let cache = null;
+  // Same plate count: the one with bigger plates first reads like what people load (45 + 25, not 35 + 35).
+  const heavier = (a, b) => { for (let i = 0; i < a.length; i++) if (a[i] !== b[i]) return a[i] > b[i]; return false; };
+  function table() {
+    const c = cfg(), key = JSON.stringify([u(), c.p]);
+    if (cache && cache.key === key) return cache;
+    const list = SIZES[u()].filter((w) => c.p[w] !== 0).sort((a, b) => b - a);
+    const cents = list.map((w) => Math.round(w * 100));
+    const g = cents.reduce((a, b) => { while (b) [a, b] = [b, a % b]; return a; }, 0) || 1;
+    const MAXC = u() === "kg" ? 30000 : 60000, max = Math.floor(MAXC / g);
+    const best = new Array(max + 1).fill(null); best[0] = [];
+    list.forEach((w, i) => {
+      const step = cents[i] / g, n = c.p[w] < 0 ? Math.floor(max / step) : c.p[w];
+      for (let k = 0; k < n; k++) for (let sm = max; sm >= step; sm--) {
+        const from = best[sm - step]; if (!from) continue;
+        const cand = [...from, w].sort((x, y) => y - x), cur = best[sm];
+        if (!cur || cur.length > cand.length || (cur.length === cand.length && heavier(cand, cur))) best[sm] = cand;
+      }
+    });
+    return (cache = { key, g, best, list });
+  }
+  // Plan for a target total: per-side plates (heaviest first), the loadable total, and whether it's exact.
+  function plan(total, k) {
+    const c = cfg(), bar = c[k || "bar"]; total = +total;
+    if (!(total > 0)) return null;
+    if (total <= bar + 1e-9) return { bar, side: [], total: bar, exact: Math.abs(total - bar) < 1e-6, under: total < bar - 1e-6 };
+    const t = table(), want = ((total - bar) / 2) * 100 / t.g;
+    let bi = 0, bd = Infinity;
+    t.best.forEach((v, i) => { if (!v) return; const dd = Math.abs(i - want); if (dd < bd - 1e-9) { bd = dd; bi = i; } });
+    const side = [...t.best[bi]].sort((a, b) => b - a), sum = side.reduce((a, b) => a + b, 0), got = Math.round((bar + 2 * sum) * 100) / 100;
+    return { bar, side, total: got, exact: Math.abs(got - total) < 1e-6 };
+  }
+  // Loadable totals, for the +/- buttons and warm-ups.
+  function ladder(k) {
+    const bar = cfg()[k || "bar"], t = table(), out = [];
+    t.best.forEach((v, i) => { if (v) out.push(Math.round((bar + (2 * i * t.g) / 100) * 100) / 100); });
+    return out;
+  }
+  const near = (x, k) => ladder(k).reduce((a, b) => (Math.abs(b - x) < Math.abs(a - x) - 1e-9 ? b : a));
+  const sideTxt = (p) => (p.side.length ? p.side.map(pf).join(" + ") : "nothing");
+  function svg(p) {
+    const W = 92, H = 44, cy = H / 2, cl = 14, cols = COL[u()];
+    const sizes = SIZES[u()], maxW = sizes[0];
+    let x = cl + 3, body = "";
+    for (const w of p.side) {
+      const h = Math.max(12, Math.round(H * (0.32 + 0.68 * Math.sqrt(w / maxW)))), pw = w >= maxW * 0.4 ? 8 : w >= maxW * 0.15 ? 6 : 4;
+      if (x + pw > W - 2) { body += `<text x="${W - 1}" y="${cy + 4}" font-size="11" text-anchor="end" fill="currentColor">…</text>`; break; }
+      body += `<rect class="pl" x="${x}" y="${cy - h / 2}" width="${pw}" height="${h}" rx="1.5" fill="${cols[w] || "#888"}"/>`; x += pw + 1;
+    }
+    return `<svg class="plt-svg" viewBox="0 0 ${W} ${H}" aria-hidden="true"><rect class="sl" x="0" y="${cy - 3}" width="${W}" height="6" rx="3"/><rect class="cl" x="${cl - 4}" y="${cy - 8}" width="5" height="16" rx="1.5"/>${body}</svg>`;
+  }
+  // The block shown under the current set: per-side stack + words.
+  function block(name, w, key, ph) {
+    const k = kind(name); if (!k) return "";
+    const p = plan(num(w), k); if (!p) return "";
+    const bn = k === "ez" ? "EZ bar" : k === "trap" ? "trap bar" : "bar";
+    const head = p.side.length ? `Each side: ${sideTxt(p)}` : `Just the ${bn}`;
+    const sub = p.under ? `<span class="off">The empty ${bn} is ${fmt(p.bar)} ${UNIT}.</span>` : !p.exact ? `<span class="off">Closest: ${fmt(p.total)} ${UNIT}</span>` : `<span>${fmt(p.total)} ${UNIT} with the ${fmt(p.bar)} ${UNIT} ${bn}</span>`;
+    return `<button class="plt" type="button" data-plopen="${esc(key)}" data-plph="${esc(ph || "")}" aria-label="${esc(head + ". " + sub.replace(/<[^>]+>/g, "") + ". Open the plate calculator.")}">${svg(p)}<span class="plt-t"><b>${esc(head)}</b>${sub}</span><span class="plt-go" aria-hidden="true">›</span></button>`;
+  }
+  /* ----- Plate Calculator sheet: tap the plate line on a barbell set ----- */
+  let sh = null; // { key, name, ph }
+  const sheetW = () => { if (!sh) return 0; const v = entryFor(sh.key); return num(v.w) || num(sh.ph) || 0; };
+  function bigBar(p) {
+    const W = 320, H = 132, cy = H / 2, cols = COL[u()], maxW = SIZES[u()][0], mid = W / 2;
+    const n = p.side.length, avail = mid - 40, gap = 2;
+    const pw = (w) => (w >= maxW * 0.4 ? 14 : w >= maxW * 0.15 ? 11 : 8);
+    const tot = p.side.reduce((a, w) => a + pw(w) + gap, 0), k = tot > avail ? avail / tot : 1;
+    const ph = (w) => Math.max(26, Math.round(H * (0.28 + 0.72 * Math.sqrt(w / maxW))));
+    const half = (sign) => { let x = mid + sign * 34, out = ""; for (const w of p.side) { const wd = pw(w) * k, h = ph(w), xx = sign > 0 ? x : x - wd; out += `<rect class="pl" x="${xx.toFixed(1)}" y="${cy - h / 2}" width="${wd.toFixed(1)}" height="${h}" rx="3" fill="${cols[w] || "#888"}"/>`; if (wd >= 9 && h >= 44) out += `<text x="${(xx + wd / 2).toFixed(1)}" y="${cy + 3}" font-size="${Math.min(10, wd - 2).toFixed(1)}" text-anchor="middle" transform="rotate(-90 ${(xx + wd / 2).toFixed(1)} ${cy})" class="pl-n">${pf(w)}</text>`; x += sign * (wd + gap * k); } return out; };
+    return `<svg class="pls-bar" viewBox="0 0 ${W} ${H}" role="img" aria-label="${n ? "Each side: " + esc(sideTxt(p)) : "Just the bar"}"><rect class="sl" x="2" y="${cy - 4}" width="${W - 4}" height="8" rx="4"/><rect class="cl" x="${mid - 36}" y="${cy - 13}" width="5" height="26" rx="2"/><rect class="cl" x="${mid + 31}" y="${cy - 13}" width="5" height="26" rx="2"/>${half(1)}${half(-1)}</svg>`;
+  }
+  function sheetHTML() {
+    const k = kind(sh.name), c = cfg(), w = sheetW(), p = plan(w, k), bn = k === "ez" ? "EZ bar" : k === "trap" ? "Trap bar" : "Barbell", un = u();
+    const counts = {}; p.side.forEach((x) => (counts[x] = (counts[x] || 0) + 1));
+    const legend = Object.keys(counts).map(Number).sort((a, b) => b - a).map((x) => `<li><i style="background:${COL[un][x] || "#888"}"></i><b>${counts[x]} × ${pf(x)} ${un}</b></li>`).join("") || `<li class="muted">No plates, just the ${bn.toLowerCase()}.</li>`;
+    const sum = p.side.reduce((a, b) => a + b, 0);
+    const eq = p.under ? `The empty ${bn.toLowerCase()} weighs ${pf(p.bar)} ${un}.` : `${pf(sum)} ${un} each side × 2 + ${pf(p.bar)} ${un} bar = ${pf(p.total)} ${un}`;
+    const warn = p.under ? `<div class="pls-warn"><span>${pf(w)} ${un} is lighter than the bar.</span><button class="pill" type="button" data-plstep="use">Use ${pf(p.bar)}</button></div>` : !p.exact ? `<div class="pls-warn"><span>${pf(w)} ${un} can't be loaded with these plates. Closest: <b>${pf(p.total)} ${un}</b></span><button class="pill" type="button" data-plstep="use">Use ${pf(p.total)}</button></div>` : "";
+    const lad = ladder(k), idx = lad.findIndex((x) => x >= p.total - 1e-6);
+    const presets = [...new Set(un === "kg" ? [25, 20, 15, 10, 7.5, c[k]] : [55, 45, 35, 25, 15, 10, c[k]])].sort((a, b) => b - a).map((x) => `<option value="${x}"${x === c[k] ? " selected" : ""}>${pf(x)} ${un}</option>`).join("");
+    const pills = SIZES[un].map((x) => { const on = c.p[x] !== 0; return `<button class="pill pl-pill" type="button" data-pplate="${x}" aria-pressed="${on}" aria-label="${pf(x)} ${un} plates ${on ? "available" : "not available"}"><span>${pf(x)}</span><small>${un}</small></button>`; }).join("");
+    const lim = SIZES[un].filter((x) => c.p[x] !== 0).map((x) => `<label>${pf(x)} ${un}<select data-pcount="${x}" aria-label="How many pairs of ${pf(x)} ${un} plates">${[["-1", "Plenty"], ...Array.from({ length: 10 }, (_, i) => [String(i + 1), `${i + 1} pair${i ? "s" : ""}`])].map(([v, l]) => `<option value="${v}"${String(c.p[x]) === v ? " selected" : ""}>${l}</option>`).join("")}</select></label>`).join("");
+    return `<div class="qs-grab"></div>
+      <div class="qs-head"><button class="qs-x" type="button" data-plclose="1" aria-label="Close">×</button><strong>Plate Calculator</strong></div>
+      <p class="pls-sub">${esc(canon(sh.name))}</p>
+      <div class="pls-step"><button class="bump" type="button" data-plstep="-1" aria-label="Lighter" ${idx <= 0 ? "disabled" : ""}>−</button><output aria-live="polite"><b>${pf(p.total)}</b> ${un}</output><button class="bump" type="button" data-plstep="1" aria-label="Heavier" ${idx >= lad.length - 1 ? "disabled" : ""}>+</button></div>
+      ${bigBar(p)}<ul class="pls-leg">${legend}</ul><p class="pls-eq">${eq}</p>${warn}
+      <h3>Bar weight</h3><select class="pls-sel" data-plbar="${k}" aria-label="${bn} weight">${presets}</select>
+      <h3>Plates your gym has</h3><div class="pls-pills">${pills}</div>
+      <details class="pls-lim"><summary>Only a few of some plates?</summary><div class="pls-limg">${lim}</div></details>
+      <button class="btn main pls-done" type="button" data-plclose="1">Done</button>`;
+  }
+  function open(key, ph) {
+    close(true); const xe = exForKey(key); if (!xe) return;
+    sh = { key, name: xe.name, ph };
+    const el = document.createElement("div"); el.className = "pls";
+    el.innerHTML = `<button class="pls-back" type="button" data-plclose="1" aria-label="Close"></button><div class="pls-card" role="dialog" aria-modal="true" aria-label="Plate Calculator">${sheetHTML()}</div>`;
+    document.body.appendChild(el); requestAnimationFrame(() => el.classList.add("on"));
+    el.querySelector(".qs-x").focus({ preventScroll: true });
+  }
+  function close(now) { const q = document.querySelector(".pls"); sh = null; if (!q) return; if (now) { q.remove(); return; } q.classList.remove("on"); setTimeout(() => q.remove(), 220); }
+  function refresh() {
+    const card = document.querySelector(".pls-card"); if (!card || !sh) return;
+    if (!exForKey(sh.key)) { close(); return; }
+    const ae = document.activeElement, d = ae && ae.dataset || {}, sel = d.pplate ? `[data-pplate="${d.pplate}"]` : d.plstep ? `[data-plstep="${d.plstep}"]` : d.plbar ? "[data-plbar]" : d.pcount ? `[data-pcount="${d.pcount}"]` : null;
+    const y = card.scrollTop, det = card.querySelector("details")?.open; card.innerHTML = sheetHTML(); card.scrollTop = y; if (det) card.querySelector("details").open = true;
+    if (sel) card.querySelector(sel)?.focus({ preventScroll: true });
+  }
+  function setW(x) { const v = entryFor(sh.key); v.w = String(x); delete v.copied; v.u = Date.now(); if (sh.key.startsWith("a-")) S.active.u = v.u; touch(); }
+  function click(t) {
+    const d = t.dataset;
+    if (d.plopen !== undefined) { open(d.plopen, d.plph); return true; }
+    if (d.plclose !== undefined) { close(); return true; }
+    if (d.plstep !== undefined && sh) {
+      const k = kind(sh.name), p = plan(sheetW(), k), lad = ladder(k);
+      if (d.plstep === "use") setW(p.total);
+      else { const dir = +d.plstep, nx = dir > 0 ? lad.find((x) => x > p.total + 1e-6) : [...lad].reverse().find((x) => x < p.total - 1e-6); if (nx === undefined) return true; setW(nx); }
+      renderAll(); return true;
+    }
+    return false;
+  }
+  function settings() {
+    const c = cfg(), un = u();
+    const bars = [["bar", "Barbell"], ["ez", "EZ bar"], ["trap", "Trap bar"]].map(([k, l]) => `<label>${l}<input type="text" inputmode="decimal" data-pbar="${k}" value="${pf(c[k])}" aria-label="${l} weight in ${un}"></label>`).join("");
+    const opts = (n) => [["-1", "Plenty"], ...Array.from({ length: 10 }, (_, i) => [String(i + 1), `${i + 1} pair${i ? "s" : ""}`])].map(([v, l]) => `<option value="${v}"${String(n) === v ? " selected" : ""}>${l}</option>`).join("");
+    const cards = SIZES[un].map((w) => { const n = c.p[w], on = n !== 0; return `<div class="plt-c${on ? " on" : ""}"><button class="pill" type="button" data-pplate="${w}" aria-pressed="${on}" aria-label="${pf(w)} ${un} plates ${on ? "available" : "not available"}">${pf(w)}</button><select data-pcount="${w}" aria-label="How many pairs of ${pf(w)} ${un} plates"${on ? "" : " disabled"}>${opts(on ? n : -1)}</select></div>`; }).join("");
+    return `<h3>Barbell plates (${un})</h3><div class="plt-bar">${bars}</div><p class="muted" style="margin:8px 0 6px">Tap the plates your gym has. Set pairs if there are only a few.</p><div class="plt-grid">${cards}</div>
+      <div class="seg" style="margin-top:8px"><button class="pill" type="button" data-pplate="reset" aria-pressed="false">Reset plates</button></div>
+      <p class="muted">Barbell lifts show what to put on each side of the bar.</p>`;
+  }
+  function act(d) {
+    const c = cfg();
+    if (d.pplate === "reset") { try { localStorage.removeItem("wp:plates:" + u()); } catch (e) {} cache = null; return true; }
+    if (d.pplate) { const w = d.pplate; c.p[w] = c.p[w] === 0 ? -1 : 0; save(c); return true; }
+    return false;
+  }
+  function change(t) {
+    const c = cfg();
+    if (t.dataset.pcount) { c.p[t.dataset.pcount] = parseInt(t.value, 10) || -1; save(c); return true; }
+    if (t.dataset.pbar) { const v = parseFloat(String(t.value).replace(",", ".")); if (v >= 0 && v < 200) c[t.dataset.pbar] = v; save(c); return true; }
+    return false;
+  }
+  return { kind, plan, ladder, near, block, settings, act, change, sideTxt, click, close, refresh, isOpen: () => !!sh,
+    barChange(t) { if (!t.dataset.plbar) return false; const c = cfg(); c[t.dataset.plbar] = parseFloat(t.value) || c[t.dataset.plbar]; save(c); return true; } };
+})();
+
+/* ===== Setup guides: pick up, unrack, rack and put down ===== */
+const SETUP = {
+  squatRack: { label: "Squat rack", steps: [
+    "Set the J-hooks about mid-chest high, so you dip only a few inches to get under the bar. Set the safety bars 1 to 2 inches below where the bar sits at the bottom of your squat. Test this with an empty bar.",
+    "Load both sides evenly and put the collars on.",
+    "Walk up to the bar facing it. Grip a little wider than your shoulders, thumbs wrapped around.",
+    "Duck under so the bar rests on your upper back, across the muscle just below your neck (not on the bone). Squeeze your shoulder blades together to make a shelf. Keep your feet under the bar.",
+    "Take a big breath and brace your stomach, then stand straight up to lift the bar off the hooks. Do not step back while still bent over.",
+    "Take 2 or 3 small steps back, one foot at a time. Set your feet about shoulder width, toes pointing out a little. Reset your brace.",
+    "When you finish, walk forward until the bar touches the uprights. Look over your shoulder if you need to check. Then bend your knees to lower it onto the hooks. Check the bar sits fully in both hooks before you let go.",
+    "If you cannot stand up, sit your hips back and down until the bar rests on the safety bars. Then step out from under it."] , tips: ["Set the hooks so you barely rise onto your toes to unrack the bar.", "Never squat heavy without safety bars. One spotter cannot catch a heavy squat."] },
+  squatSmith: { label: "Smith machine", steps: [
+    "Set the bar to about upper chest height, so you dip only a little to get under it. Set the safety stops just below the bar's lowest point. Load both sides evenly and put the collars on.",
+    "Put your feet about a foot in front of the bar, shoulder width. This lets you sit back like a normal squat.",
+    "Duck under the bar so it rests across your upper back. Grip a little wider than your shoulders.",
+    "Stand up, then rotate the bar to free the hooks. On most machines you turn your wrists back toward you. Check how yours works with the empty bar first.",
+    "Squat down and back, keeping your heels flat.",
+    "To finish, stand tall, then rotate the bar the other way to hook it on the catches. You can do this at any height. Check both hooks are in before you let go."], tips: ["If your heels lift or you feel pulled forward, move your feet a little further forward."] },
+  benchRack: { label: "Bench and rack", steps: [
+    "Set the hooks so you can lift the bar off with your arms nearly straight. Set the safety arms just above your chest when you lie down. Load both sides evenly and put the collars on.",
+    "Lie down so your eyes are right under the bar. Plant your feet flat on the floor.",
+    "Grip a little wider than your shoulders. Wrap your thumbs around the bar. Stack your wrists over your elbows.",
+    "Squeeze your shoulder blades together and down, and keep a small arch in your back. Keep your hips on the bench.",
+    "Straighten your arms to lift the bar off the hooks, then move it over your shoulders. A spotter can help you with a hand-off for heavy sets.",
+    "Lower to your lower chest, elbows about 45 degrees from your body. Press back up to over your shoulders.",
+    "To finish, move the bar back until it touches the uprights, then lower it onto the hooks. Don't try to place it from the middle."], tips: ["Never bench heavy alone without safety arms or a spotter."] },
+  benchSmith: { label: "Smith machine", steps: [
+    "Set the safety stops just above your chest. Load both sides evenly and put the collars on.",
+    "Slide the bench so the bar lines up over your lower chest when you lie down.",
+    "Set your feet flat and shoulder blades together, like a normal bench press.",
+    "Grip a little wider than your shoulders. Press up and turn your wrists back toward you to unhook the bar. Test with the empty bar first.",
+    "Lower to your lower chest, then press up.",
+    "To finish, press up and turn your wrists the other way to hook the bar. Check it is hooked before you let go."], tips: ["Set the safety stops just above your chest."] },
+  ohpRack: { label: "Rack", steps: [
+    "Set the J-hooks at upper chest height. Load both sides evenly and put the collars on.",
+    "Grip just outside shoulder width. Stand with the bar resting on your front shoulders and collarbone, elbows slightly in front of the bar.",
+    "Stand up to lift the bar off the hooks and step back one or two steps. Feet about hip width.",
+    "Squeeze your glutes and brace your stomach. Press the bar straight up. Lean your head back a little as the bar passes your face, then move it forward under the bar at the top.",
+    "Lower back to your shoulders. To finish, step forward until the bar touches the uprights and lower it onto the hooks."], tips: [] },
+  dlBar: { label: "Barbell", steps: [
+    "Load both sides evenly and put the collars on.",
+    "Stand with the bar over the middle of your feet, close enough that it nearly touches your shins. Feet hip width.",
+    "Hinge your hips back and bend your knees until you can grab the bar just outside your legs.",
+    "Bring your shins to the bar. Chest up, back flat, shoulders over or slightly in front of the bar.",
+    "Straighten your arms and pull gently until the bar tightens against your hands. Take a big breath and brace.",
+    "Push the floor away with your legs. Keep the bar close to your body. Stand tall and squeeze your glutes. Do not lean back at the top.",
+    "To lower, push your hips back first, then bend your knees once the bar passes them. Put it down under control with a flat back."], tips: ["Don't round your back to reach the bar. If you can't hold a flat back, raise the bar on blocks."] },
+  dlTrap: { label: "Trap bar", steps: [
+    "Step inside the bar with your feet hip width. Center yourself so the handles are beside your mid-foot.",
+    "Hinge your hips back, bend your knees and grab the handles. Arms straight, chest up, back flat.",
+    "Brace, then push the floor away. Stand tall and squeeze your glutes.",
+    "Lower with your hips back first and set it down under control."], tips: [] },
+  rowBar: { label: "Barbell", steps: [
+    "Pick the bar up like a deadlift, with an overhand grip a little wider than your shoulders. Stand tall with the bar at your thighs.",
+    "Hinge your hips back until your back is about 45 degrees. Keep your back flat and your knees slightly bent.",
+    "Pull the bar toward your lower ribs, elbows close to your body. Pause, then lower with control.",
+    "To finish, stand up with the bar and set it down like a deadlift."], tips: [] },
+  dbPress: { label: "Seated", steps: [
+    "Set the bench upright, or one notch back.",
+    "Pick the dumbbells up with a flat back (see Pick up and put down). Hold them at your sides and sit all the way back, with your back supported.",
+    "Rest the dumbbells on your thighs, standing upright, close to your hips.",
+    "Kick the weights up: lift one knee to push that dumbbell up to your shoulder, then the other. Keep your wrists straight.",
+    "Set your elbows slightly in front of your body. Palms face forward (or in). Take a breath and brace.",
+    "Press up and slightly in, until your arms are straight above your shoulders. Lower back to shoulder height, not past it.",
+    "To finish, lower the dumbbells to your thighs one at a time. Stand up holding them, then set them down with a flat back. Don't drop them from shoulder height."], tips: ["Heavy dumbbells: a spotter can hand them to you at your shoulders."] },
+  dbStand: { label: "Standing", steps: [
+    "Pick the dumbbells up with a flat back and curl them up to your shoulders. Take a small step back from the rack.",
+    "Feet about hip width. Squeeze your glutes and brace your stomach. Keep your ribs down and don't lean back.",
+    "Press up and slightly in until your arms are straight. Lower to your shoulders.",
+    "To finish, lower them to your thighs, bend your knees and set them on the floor with a flat back."], tips: [] },
+  dbLie: { label: "Lying", steps: [
+    "Sit on the end of the bench with the dumbbells standing upright on your thighs, close to your hips.",
+    "Lie back and bring one knee up to push that dumbbell up to your chest. Then the other. Keep a tight grip.",
+    "Plant your feet. Squeeze your shoulder blades together and keep a small arch in your back.",
+    "Press up from your chest to over your shoulders. Lower back to your chest, elbows about 45 degrees from your body.",
+    "To finish, lower the dumbbells to your chest. Bring your knees up one at a time to rest the dumbbells on your thighs.",
+    "Sit up, then set the dumbbells on the floor with a flat back. Don't drop them from your chest."], tips: ["Heavy sets: ask for a hand-off or a spotter."] },
+  dbGoblet: { label: "Goblet", steps: [
+    "Stand one dumbbell upright on the floor or a bench.",
+    "Hinge your hips back with a flat back, then cup the top plate with both hands.",
+    "Stand up and hold it against your chest, elbows pointing down.",
+    "To finish, lower it to the floor or bench with a flat back."], tips: [] },
+  dbFloor: { label: "On the floor", steps: [
+    "Sit on the floor with the dumbbells upright on your thighs.",
+    "Lie back and bring your knees up one at a time to kick the dumbbells up to your chest.",
+    "Lower until your upper arms touch the floor, then press back up.",
+    "To finish, bring the dumbbells to your chest, then your thighs. Sit up and set them down with a flat back."], tips: [] },
+  dbChest: { label: "Chest on a bench", steps: [
+    "Set the bench to about 30 to 45 degrees.",
+    "Pick the dumbbells up with a flat back and hold them at your sides.",
+    "Lean your chest onto the pad, then let your arms hang.",
+    "To finish, set the dumbbells on the floor, then sit up."], tips: ["Heavy dumbbells: lie down first and have them handed to you."] },
+  dbPick: { label: "Pick up and put down", steps: [
+    "Stand close, feet hip width, dumbbells between your feet.",
+    "Hinge your hips back, keep your back flat and bend your knees a little. Grip the handles in the middle.",
+    "Push the floor away with your legs and stand up. Keep the dumbbells close to your body.",
+    "When you finish, hinge your hips back and set them down. Keep your fingers out from under the plates. Don't drop them."], tips: ["From a rack: step in, lift straight up, take two steps back before you start."] },
+};
+function setupFor(name) {
+  const n = canon(name).toLowerCase(), bar = Plates.kind(name);
+  const mk = (...ks) => ks.map((k) => SETUP[k]);
+  if (bar) {
+    if (/squat/.test(n)) return mk("squatRack", "squatSmith");
+    if (/bench press/.test(n)) return mk("benchRack", "benchSmith");
+    if (/overhead press|shoulder press|military|push press/.test(n)) return mk("ohpRack");
+    if (/deadlift/.test(n)) return bar === "trap" ? mk("dlTrap", "dlBar") : mk("dlBar", "dlTrap");
+    if (/\brow\b/.test(n) && !/upright|pendlay/.test(n)) return mk("rowBar");
+    return null;
+  }
+  if (/smith/.test(n)) return /squat/.test(n) ? mk("squatSmith") : /bench|chest press/.test(n) ? mk("benchSmith") : null;
+  if (/dumbbell|\bdb\b/.test(n)) {
+    if (/(seated|overhead|shoulder|arnold|z press|military).*press|press.*(overhead|shoulder)/.test(n)) return /seated/.test(n) ? mk("dbPress", "dbPick") : mk("dbStand", "dbPress", "dbPick");
+    if (/goblet/.test(n)) return mk("dbGoblet", "dbPick");
+    if (/floor/.test(n)) return mk("dbFloor", "dbPick");
+    if (/chest-supported|y-raise|rear delt/.test(n)) return mk("dbChest", "dbPick");
+    if (/external rotation|curl|raise|\brow\b/.test(n)) return mk("dbPick");
+    if (/bench|chest press|fly|flye|pullover|skull|lying|incline|squeeze press/.test(n)) return mk("dbLie", "dbPick");
+    return mk("dbPick");
+  }
+  return null;
+}
+let setupVar = 0, setupFor0 = "";
 /* ===== Help tips: small (i) buttons that open a short note in place ===== */
 const TIPS = {
   week: ["Go in order, A to F, then a rest day.", "7 weeks total. Rest any day you need; it keeps your place.", "Warm up 5 minutes. Stop if anything hurts sharply."],
@@ -2599,6 +3076,7 @@ function setRow({ last, key, done, label, effort, effortClass, w, r, t, phW, phR
   const caps = [];
   if (st) caps.push(`<span class="aim">${sug ? esc(sug) : aim ? "Aim: " + aim : ""}</span>`);
   if (st) caps.push(`<span class="stp">${bw ? "" : `${bumpBtn(key, "w", -1, "weight")}<span>weight</span>${bumpBtn(key, "w", 1, "weight")}`}</span><span class="stp">${bumpBtn(key, "r", -1, "reps")}<span>reps</span>${bumpBtn(key, "r", 1, "reps")}</span>`);
+  if (st && !bw) { const xe = exForKey(key), pb = xe ? Plates.block(xe.name, w || phW, key, phW) : ""; if (pb) caps.push(pb); }
   if (cut && !done) caps.push(`<span>Skipped</span>`);
   if (done && pr) caps.push(`<span class="prchip">New best</span>`);
   if (rm) caps.push(`<button class="rm" type="button" data-rmset="${rm}">Remove this set</button>`);
@@ -2749,7 +3227,7 @@ function renderSettings() {
   $("settings-top").innerHTML = `<div class="opts" role="group" aria-label="Workout settings"><h3>Workout screen</h3><div class="seg"><button class="pill" type="button" data-prefmap="${lsGet("wp:map") === "0" ? "1" : "0"}" aria-pressed="${lsGet("wp:map") !== "0"}">Muscle map ${lsGet("wp:map") === "0" ? "off" : "on"}</button><button class="pill" type="button" data-prefpig="${lsGet("wp:pig") === "0" ? "1" : "0"}" aria-pressed="${lsGet("wp:pig") !== "0"}">Pig and chick ${lsGet("wp:pig") === "0" ? "off" : "on"}</button></div><h3>Help</h3><div class="seg"><button class="pill" type="button" data-guide="open">How it works</button></div><h3>Rest timer</h3><div class="seg">${rp}</div><div class="seg" style="margin-top:6px"><button class="pill" type="button" data-optbeep="1" aria-pressed="${beep}">Sound ${beep ? "on" : "off"}</button></div>${window.Watch ? Watch.settingsHTML() : ""}
     ${hkSettings()}<h3>My weights (${UNIT})</h3><input type="text" id="myw-in2" inputmode="decimal" value="${mw ? esc(mw.join(", ")) : ""}" placeholder="Like 5, 10, 12.5, 15, 20" aria-label="The weights you own, in ${UNIT}">
     <div class="seg" style="margin-top:6px"><button class="pill" type="button" data-mywpreset="light" aria-pressed="false">${UNIT === "kg" ? "2.5s up to 25" : "5s up to 50"}</button><button class="pill" type="button" data-mywpreset="fine" aria-pressed="false">${UNIT === "kg" ? "1s up to 25" : "2.5s up to 50"}</button><button class="pill" type="button" data-mywpreset="clear" aria-pressed="false">Reset</button></div>
-    <p class="muted">Leave blank for the usual sizes.</p></div>`;
+    <p class="muted">Leave blank for the usual sizes.</p>${Plates.settings()}</div>`;
 }
 /* ===== Exercise strip, info sheet, warm-up, options ===== */
 function stripBar(c, d) {
@@ -2763,13 +3241,23 @@ function stripBar(c, d) {
   return `<nav class="strip" aria-label="Exercises in this workout">${btns}<button class="sx add" type="button" data-jump="lib" aria-label="Add an exercise">+</button></nav>`;
 }
 function infoPanel(ex, q, dk, sg) {
-  const tabs = [["how", "Instructions"], ["hist", "History"]].map(([t, l]) => `<button class="pill" type="button" data-xtab="${t}" aria-pressed="${xtab === t}">${l}</button>`).join("");
+  const su = setupFor(ex.name);
+  if (xtab === "setup" && !su) xtab = "how";
+  const tabs = [["how", "Instructions"], ...(su ? [["setup", "Setup"]] : []), ["hist", "History"]].map(([t, l]) => `<button class="pill" type="button" data-xtab="${t}" aria-pressed="${xtab === t}">${l}</button>`).join("");
   let body;
   if (xtab === "hist") {
     const nm = canon(ex.name), logs = (LOGS || (LOGS = collectLogs())).filter((l) => l.ex === nm && (l.r || l.w)), by = new Map();
     for (const l of logs) { const g = by.get(l.sess) || { at: 0, sets: [] }; g.at = Math.max(g.at, l.at || 0); g.sets.push(l); by.set(l.sess, g); }
     const rows = [...by.values()].sort((a, b) => b.at - a.at).slice(0, 8);
     body = rows.length ? `<ul class="xh">${rows.map((g) => { const top = g.sets.reduce((a, l) => (score(l.w, l.r, ex.bodyweight) > score(a.w, a.r, ex.bodyweight) ? l : a)); return `<li><b>${g.at ? esc(new Date(g.at).toLocaleDateString(undefined, { month: "short", day: "numeric" })) : "Earlier"}</b><span>${g.sets.length} set${g.sets.length === 1 ? "" : "s"}</span><span>Best: ${top.w ? esc(String(fmt(top.w))) + " " + UNIT + " × " : ""}${esc(String(top.r))}</span></li>`; }).join("")}</ul>` : `<p class="muted">No history yet. It shows up after your first logged set.</p>`;
+  } else if (xtab === "setup" && su) {
+    if (setupFor0 !== canon(ex.name)) { setupFor0 = canon(ex.name); setupVar = 0; }
+    const v = su[Math.min(setupVar, su.length - 1)];
+    const vt = su.length > 1 ? `<div class="seg su-v" role="group" aria-label="Setup type">${su.map((x, i) => `<button class="pill" type="button" data-setupv="${i}" aria-pressed="${i === Math.min(setupVar, su.length - 1)}">${esc(x.label)}</button>`).join("")}</div>` : "";
+    const ak = { squatRack: "ssquat", benchRack: "sbench", dbPress: "sdb" }[Object.keys(SETUP).find((k) => SETUP[k] === v)];
+    if (ak && openDemo) openDemo = null;
+    const anim = ak ? `<div class="demo su-demo" data-demo="${ak}"><div class="demo-stage" aria-live="polite">Loading the demo.</div><p class="demo-cap" aria-live="off"></p><button class="ghost" type="button" data-demo-play>Pause</button></div>` : "";
+    body = `${vt}${anim}<ol class="su-l">${v.steps.map((t) => `<li>${esc(t)}</li>`).join("")}</ol>${v.tips.length ? `<ul class="su-t">${v.tips.map((t) => `<li>${esc(t)}</li>`).join("")}</ul>` : ""}`;
   } else {
     body = `${dk ? `<p>${esc(Demo.cue(dk))}</p>` : `<p class="muted">No built-in demo for this one yet.</p>`}${sg && sg.why ? `<p class="muted">Why this weight: ${esc(sg.why)}</p>` : ""}<p class="muted">Works: ${(ex.muscles || []).map((m) => esc(plain(m))).join(", ")}</p><a class="how" href="https://www.youtube.com/results?search_query=${q}" target="_blank" rel="noopener">Watch how on YouTube</a>`;
   }
@@ -2777,10 +3265,10 @@ function infoPanel(ex, q, dk, sg) {
 }
 function warmBlock(ex, sg0, k) {
   if (!sg0 || !sg0.w || sg0.w < (UNIT === "kg" ? 15 : 30)) return "";
-  const open = warmOpen === k, ramp = [[0.4, 8], [0.6, 5], [0.8, 3]];
-  const rows = []; for (const [f, r] of ramp) { const w = nearestW(sg0.w * f); if (w > 0 && w < sg0.w && !rows.some((x) => x[0] === w)) rows.push([w, r]); }
+  const open = warmOpen === k, ramp = [[0.4, 8], [0.6, 5], [0.8, 3]], pk = Plates.kind(ex.name);
+  const rows = []; for (const [f, r] of ramp) { const w = pk ? Plates.near(sg0.w * f, pk) : nearestW(sg0.w * f); if (w > 0 && w < sg0.w && !rows.some((x) => x[0] === w)) rows.push([w, r]); }
   if (!rows.length) return "";
-  return `<div class="warm"><button class="ghost" type="button" data-warm="${k}" aria-expanded="${open}">${open ? "Hide warm-up" : "Warm-up sets"}</button>${open ? `<ol class="warm-l">${rows.map(([w, r]) => `<li>${esc(String(fmt(w)))} ${UNIT} × ${r}</li>`).join("")}</ol><p class="muted">Easy sets before your first heavy one. They aren't counted in your totals.</p>` : ""}</div>`;
+  return `<div class="warm"><button class="ghost" type="button" data-warm="${k}" aria-expanded="${open}">${open ? "Hide warm-up" : "Warm-up sets"}</button>${open ? `<ol class="warm-l">${rows.map(([w, r]) => { const pp = pk ? Plates.plan(w, pk) : null; return `<li>${esc(String(fmt(w)))} ${UNIT} × ${r}${pp ? ` <span class="pp">(${pp.side.length ? esc(Plates.sideTxt(pp)) + " a side" : "empty bar"})</span>` : ""}</li>`; }).join("")}</ol><p class="muted">Easy sets before your first heavy one. They aren't counted in your totals.</p>` : ""}</div>`;
 }
 function optsPanel(w) {
   const rest = lsGet("wp:rest") || "auto", beep = lsGet("wp:beep") !== "0", mw = myWeights();
@@ -2792,7 +3280,7 @@ function optsPanel(w) {
     <div class="seg" style="margin-top:6px"><button class="pill" type="button" data-optbeep="1" aria-pressed="${beep}">Sound ${beep ? "on" : "off"}</button></div>
     <h3>My weights (${UNIT})</h3><input type="text" id="myw-in" inputmode="decimal" value="${mw ? esc(mw.join(", ")) : ""}" placeholder="Like 5, 10, 12.5, 15, 20" aria-label="The weights you own, in ${UNIT}">
     <div class="seg" style="margin-top:6px"><button class="pill" type="button" data-mywpreset="light" aria-pressed="false">${UNIT === "kg" ? "2.5s up to 25" : "5s up to 50"}</button><button class="pill" type="button" data-mywpreset="fine" aria-pressed="false">${UNIT === "kg" ? "1s up to 25" : "2.5s up to 50"}</button><button class="pill" type="button" data-mywpreset="clear" aria-pressed="false">Reset</button></div>
-    <p class="muted">Leave blank for the usual sizes.</p></div>`;
+    <p class="muted">Leave blank for the usual sizes.</p>${Plates.settings()}</div>`;
 }
 // Shaded body outline plus a short list of the muscles a workout works.
 function targets(list) {
@@ -3231,6 +3719,7 @@ function renderAll() {
   const keepX = [...document.querySelectorAll(".chips")].map((c) => c.scrollLeft);
   const pageY = window.scrollY;
   renderAllInner();
+  Plates.refresh();
   document.querySelectorAll(".chips").forEach((c, i) => { if (keepX[i]) c.scrollLeft = keepX[i]; });
   if (Math.abs(window.scrollY - pageY) > 1) window.scrollTo(window.scrollX, pageY);
   const el = (fid && document.getElementById(fid)) || (fsel && q(fsel)) || (flab && ae.tagName === "BUTTON" && q(`button[aria-label="${CSS.escape(flab)}"]`));
@@ -3743,7 +4232,7 @@ function openSheet() {
   document.body.appendChild(el); requestAnimationFrame(() => el.classList.add("on"));
   el.querySelector(".qs-x").focus({ preventScroll: true });
 }
-document.addEventListener("keydown", (e) => { if (e.key === "Escape") { closeSheet(); closeSpace(); } });
+document.addEventListener("keydown", (e) => { if (e.key === "Escape") { if (Plates.isOpen()) { Plates.close(); return; } closeSheet(); closeSpace(); } });
 function closeSpace() { const sp = document.querySelector(".space"); spaceDemo = false; if (!sp) return; (sp._h || []).forEach((h) => h && h.stop && h.stop()); sp.classList.add("out"); setTimeout(() => sp.remove(), 300); }
 function spaceFinish() {
   document.querySelector(".space")?.remove(); document.querySelector(".celebrate")?.remove(); Rest.stop();
@@ -4087,6 +4576,7 @@ document.addEventListener("click", async (ev) => {
   const t = ev.target.closest("button");
   if (!t) return;
   const d = t.dataset;
+  if (Plates.click(t)) return;
   if (d.oexp !== undefined) { openOrbitFull(); return; }
   if (d.oclose !== undefined) { closeOrbitFull(); return; }
   if (d.ozoom !== undefined) { if (orbitH) orbitH.zoom(+d.ozoom); return; }
@@ -4133,6 +4623,8 @@ document.addEventListener("click", async (ev) => {
   if (d.effort) { const [k, tg] = d.effort.split("|"), v = entryFor(k); const raw = String(v.t ?? "").trim(); if (raw === "") v.t = tg === "" ? "2" : tg; else { const cv = parseInt(raw, 10); v.t = cv >= 3 ? "" : String(cv + 1); } if (v.done) v.u = Date.now(); if (k.startsWith("a-") && S.active && v.done) S.active.u = v.u; touch(); renderAll(); return; }
   if (d.xinfo !== undefined) { xinfo = xinfo === d.xinfo ? null : d.xinfo; renderAll(); return; }
   if (d.xtab) { xtab = d.xtab; renderAll(); return; }
+  if (d.setupv !== undefined) { setupVar = +d.setupv || 0; renderAll(); return; }
+  if (d.demoOpen !== undefined && xtab === "setup") { xinfo = null; xtab = "how"; }
   if (d.warm !== undefined) { warmOpen = warmOpen === d.warm ? null : d.warm; renderAll(); return; }
   if (d.opts) { optsOpen = !optsOpen; renderAll(); return; }
   if (d.optrest !== undefined) { lsSet("wp:rest", d.optrest); renderAll(); return; }
@@ -4140,6 +4632,7 @@ document.addEventListener("click", async (ev) => {
   if (d.hksend) { if (hkLast) { hkSend(hkLast); t.classList.add("sent"); t.innerHTML = HK_HEART + "Sent? Tap to send again"; const lv = document.getElementById("live"); if (lv) lv.textContent = "Sent to Apple Health"; } return; }
   if (d.hktest) { const n = Date.now(); hkSend({ id: "test-" + n, name: "Test", start: hkLocal(n - 60000), startISO: hkIso(n - 60000), end: hkLocal(n), minutes: 1, sets: 0, reps: 0, volume: 0, unit: UNIT, test: true }); return; }
   if (d.optbeep) { lsSet("wp:beep", lsGet("wp:beep") === "0" ? "1" : "0"); renderAll(); return; }
+  if (d.pplate && Plates.act(d)) { renderAll(); return; }
   if (d.mywpreset) {
     const up = (step, max) => { const a = []; for (let x = step; x <= max + 1e-9; x += step) a.push(Math.round(x * 100) / 100); return a; };
     const kg = UNIT === "kg", v = d.mywpreset === "light" ? (kg ? up(2.5, 25) : up(5, 50)) : d.mywpreset === "fine" ? (kg ? up(1, 25) : up(2.5, 50)) : null;
@@ -4201,7 +4694,8 @@ document.addEventListener("click", async (ev) => {
     const [key, f, dir] = d.bump.split("|"), el = document.getElementById(`${f}-${key}`), v = entryFor(key);
     const base = num(el?.value) || num(el?.getAttribute("placeholder")) || 0;
     // Weights move along the sizes home dumbbells come in; never down to zero.
-    const ladder = f === "r" ? null : weightLadder();
+    const pk = f === "r" ? null : Plates.kind(exForKey(key)?.name || "");
+    const ladder = f === "r" ? null : pk ? Plates.ladder(pk) : weightLadder();
     let nv;
     if (!ladder) nv = Math.max(1, Math.round(base) + +dir);
     else if (+dir > 0) nv = ladder.find((x) => x > base + 1e-9) ?? Math.round((base + (UNIT === "kg" ? 5 : 10)) * 10) / 10;
@@ -4352,6 +4846,7 @@ document.addEventListener("input", (ev) => {
     const val = el.value.trim();
     if (val) v[el.dataset.f] = val; else delete v[el.dataset.f];
     if (v.copied) { delete v.copied; el.closest(".set")?.querySelector(".set-note")?.remove(); }
+    if (el.dataset.f === "w") { const box = el.closest(".set")?.querySelector(".plt"), xe = exForKey(el.dataset.key); if (box && xe) { const nb = Plates.block(xe.name, val || el.getAttribute("placeholder"), el.dataset.key, el.getAttribute("placeholder")); if (nb) box.outerHTML = nb; } }
     if (v.done) { const was = !!v.pr; if (isBest(el.dataset.key, v)) v.pr = true; else delete v.pr; if (was !== !!v.pr) setTimeout(renderAll, 0); }
     v.u = Date.now(); if (el.dataset.key.startsWith("a-")) S.active.u = v.u;
     touch();
